@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Site style guide</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&display=swap">
+<style>
+  @page { size: A4; margin: 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 9.2pt/1.55 "JetBrains Mono", Consolas, monospace; color: #111; font-variant-ligatures: none; }
+  h1 { font-size: 24pt; line-height: 1.1; margin: 0 0 6pt; text-transform: uppercase; }
+  h2 { font-size: 13pt; text-transform: uppercase; margin: 20pt 0 8pt; padding: 5pt 0; border-top: 1.5pt solid #111; break-after: avoid; }
+  h3 { font-size: 10pt; margin: 12pt 0 4pt; break-after: avoid; }
+  p, ul, ol { margin: 0 0 7pt; }
+  ul, ol { padding-left: 16pt; }
+  code { font: inherit; background: #eee; padding: 0 2pt; }
+  pre { margin: 0 0 9pt; padding: 7pt 9pt; border: 0.75pt solid #999; background: #f6f6f6; font-family: "JetBrains Mono", Consolas, monospace; font-size: 8.2pt; line-height: 1.45; white-space: pre-wrap; break-inside: avoid; }
+  pre code { background: none; padding: 0; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 9pt; font-size: 8.4pt; }
+  th, td { border: 0.75pt solid #999; padding: 3pt 6pt; text-align: left; vertical-align: top; }
+  th { text-transform: uppercase; font-size: 7.6pt; }
+  tr { break-inside: avoid; }
+  td:first-child { width: 37%; }
+  figure { margin: 6pt 0 10pt; break-inside: avoid; }
+  img { display: block; width: 100%; border: 0.75pt solid #999; }
+  figcaption { font-size: 7.8pt; color: #555; margin-top: 3pt; }
+  .sw { display: inline-block; width: 9pt; height: 9pt; border: 0.5pt solid #555; vertical-align: -1pt; margin-right: 5pt; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .new-page { break-before: page; }
+</style>
+</head>
+<body>
+
+<h1>Site style guide</h1>
+<p>One stylesheet, <code>assets/css/style.css</code>, for every page. Black ground, white type, grey grid lines, a light blue accent. Headings and interface use JetBrains Mono; reading text uses Palatino. No static site generator: posts and projects are Markdown files rendered in the browser.</p>
+
+<h2>1. Quick start</h2>
+<h3>Preview on your computer</h3>
+<p>Browsers will not load Markdown from a double-clicked file, so run the small server in the site folder:</p>
+<pre><code>.\serve.ps1
+# then open http://localhost:8000/</code></pre>
+<p>If PowerShell says scripts are disabled, run <code>powershell -ExecutionPolicy Bypass -File .\serve.ps1</code>.</p>
+<h3>Publish a blog post</h3>
+<ol>
+  <li>Create <code>content/posts/my-post.md</code>. Use letters, numbers, <code>-</code> and <code>_</code> in the name.</li>
+  <li>Add an entry to <code>content/posts.json</code>. A browser cannot list a folder, so this is how the listing finds the post.</li>
+  <li>Commit and push. The address is <code>post.html?p=my-post</code>.</li>
+</ol>
+<pre><code>{
+  "slug": "my-post",
+  "category": "readings",
+  "title": "My post",
+  "date": "2027-01-15",
+  "summary": "One or two lines for the listing.",
+  "tags": ["paper", "hci"]
+}</code></pre>
+<p><code>category</code> is <code>design-thoughts</code> or <code>readings</code>. For a reading, add the tag <code>game</code>, <code>paper</code> or <code>book</code> so the filters find it. Dates are <code>YYYY-MM-DD</code>; newest shows first. Entries are separated by commas, with none after the last one. A stray comma stops every listing from loading.</p>
+<h3>Publish a project</h3>
+<ol>
+  <li>Create <code>content/projects/my-project.md</code>.</li>
+  <li>Add an entry to <code>content/projects.json</code> so it appears in the projects tab on the work page.</li>
+</ol>
+<pre><code>{ "slug": "my-project", "title": "My project", "year": "2027", "summary": "One line." }</code></pre>
+<h3>Edit the about page</h3>
+<p>The about texts are <code>original.md</code>, <code>rulebook.md</code>, <code>manual.md</code> and <code>fable.md</code> in <code>content/about/</code>. One is shown at random. To add another, create the file and add its name to <code>data-about="..."</code> in <code>about.html</code>. The email line is in <code>about.html</code>.</p>
+<h3>Edit the work page</h3>
+<p>The files in <code>content/work/</code> are plain Markdown: <code>preamble.md</code> (your broad interest areas), <code>teaching.md</code> (see below), <code>students-guided.md</code>, <code>research-group.md</code>, <code>publications.md</code> and <code>projects.md</code> (the text above the project list). Margin notes work in all of them except the course blurbs.</p>
+<p>In <code>teaching.md</code>, each semester has a <code>##</code> heading, each course a <code>###</code> heading, and the text below it is the blurb. Rows appear in the order written.</p>
+<pre><code>## monsoon 2026
+
+### Course title
+
+About 300 words on the course.</code></pre>
+
+<h2>2. Files</h2>
+<table>
+  <tr><th>File</th><th>What it is</th></tr>
+  <tr><td><code>index.html</code></td><td>Landing page: about, work, design thoughts, readings</td></tr>
+  <tr><td><code>readings.html</code></td><td>All readings, filtered by game, paper or book</td></tr>
+  <tr><td><code>design-thoughts.html</code></td><td>Design thoughts listing</td></tr>
+  <tr><td><code>about.html</code></td><td>Random about text, a &quot;know more&quot; button and a link to elsewhere</td></tr>
+  <tr><td><code>work.html</code></td><td>Preamble and five tabs</td></tr>
+  <tr><td><code>calendar/index.html</code></td><td>Public busy-ness calendar (not linked from the title grid)</td></tr>
+  <tr><td><code>post.html</code></td><td>Template for every post</td></tr>
+  <tr><td><code>project.html</code></td><td>Template for every project</td></tr>
+  <tr><td><code>assets/css/style.css</code></td><td>All styling</td></tr>
+  <tr><td><code>assets/js/site.js</code></td><td>Title rectangles, listings, Markdown loading, notes</td></tr>
+  <tr><td><code>assets/js/marked.min.js</code></td><td>Markdown parser (marked 12.0.2, MIT)</td></tr>
+  <tr><td><code>content/</code></td><td>Your writing and <code>posts.json</code></td></tr>
+  <tr><td><code>assets/fonts/</code></td><td>TeX Gyre Pagella, the stand-in where Palatino is missing</td></tr>
+  <tr><td><code>serve.ps1</code></td><td>Local preview</td></tr>
+  <tr><td><code>.nojekyll</code> (repository root)</td><td>Stops GitHub Pages converting <code>.md</code> files. Do not delete it.</td></tr>
+</table>
+
+<h2>3. Writing in Markdown</h2>
+<h3>Header block</h3>
+<p>Each file starts with <code>key: value</code> lines between two <code>---</code> lines. Values are plain single lines.</p>
+<pre><code>---
+title: My post
+category: readings
+date: 2027-01-15
+summary: Shown under the title.
+tags: paper, hci
+---</code></pre>
+<table>
+  <tr><th>Page</th><th>Keys it reads</th></tr>
+  <tr><td>Post</td><td><code>title</code>, <code>category</code>, <code>date</code>, <code>summary</code>, <code>tags</code></td></tr>
+  <tr><td>Project</td><td><code>title</code>, <code>summary</code>, <code>year</code>, <code>role</code>, <code>status</code>, <code>team</code>, <code>tools</code>, <code>hero</code> (image path)</td></tr>
+</table>
+<p>To add a project field such as <code>client</code>, add its name to <code>data-spec="..."</code> in <code>project.html</code>.</p>
+
+<h3>Margin notes and endnotes</h3>
+<pre><code>A claim that needs a source.[^smith] An aside.[^~aside]
+
+[^smith]: Numbered **sidenote**. Links and `code` work.
+[^~aside]: Unnumbered margin note. ![sketch](images/sketch.jpg)</code></pre>
+<ul>
+  <li><code>[^name]</code> gives a numbered note. <code>[^~name]</code> gives a note without a number.</li>
+  <li>Keep a note to one paragraph. Indent continuation lines by two spaces.</li>
+  <li>Cite each note once; citing it twice prints it twice.</li>
+  <li>Wide screens: notes sit in the margin. Clicking a number highlights its note.</li>
+  <li>900px and narrower: notes are listed at the end under &quot;notes&quot;. A number takes you to the note; the number beside the note takes you back to where you were. Unnumbered notes show as <code>*</code>.</li>
+</ul>
+
+<h3>Images and wide content</h3>
+<p>Image paths are relative to the Markdown file: <code>images/a.jpg</code> in a post means <code>content/posts/images/a.jpg</code>. Ordinary links are different: they are relative to the site folder, for example <code>project.html?p=one</code>. For captions or full width, write HTML inside the Markdown:</p>
+<pre><code>&lt;figure class="fullwidth"&gt;
+  &lt;img src="images/board.jpg" alt="Final board"&gt;
+  &lt;figcaption&gt;Spans the text and the margin.&lt;/figcaption&gt;
+&lt;/figure&gt;</code></pre>
+
+<h2>4. Page recipes</h2>
+<p>Every page except the landing page uses this frame. Titles, headings, navigation and labels display in lowercase automatically; reading text keeps the capitals you type.</p>
+<pre><code>&lt;link rel="stylesheet" href="assets/css/style.css"&gt;
+
+&lt;body&gt;
+  &lt;div class="page"&gt;
+    &lt;header class="site-top"&gt;
+      &lt;nav class="tiles tiles--mini" aria-label="Sections"&gt;
+        &lt;a class="tone-green" href="about.html" aria-current="page"&gt;about&lt;/a&gt;
+        &lt;a class="tone-white" href="work.html"&gt;work&lt;/a&gt;
+        ... design thoughts and readings
+      &lt;/nav&gt;
+    &lt;/header&gt;
+    &lt;main&gt;
+      &lt;header class="page-head"&gt;
+        &lt;h1 class="page-title"&gt;About&lt;/h1&gt;
+        &lt;p class="page-sub"&gt;One line.&lt;/p&gt;
+      &lt;/header&gt;
+      &lt;div class="prose"&gt; ... &lt;/div&gt;
+    &lt;/main&gt;
+    &lt;footer class="site-footer"&gt;name&lt;/footer&gt;
+  &lt;/div&gt;
+  &lt;script src="assets/js/site.js"&gt;&lt;/script&gt;
+&lt;/body&gt;</code></pre>
+<p>The navigation is written into each HTML file, so to add or rename a section, update all of them. The small grid sits at the top left and scrolls away with the page. There is no home link.</p>
+
+<h3>Landing page</h3>
+<figure><img src="img/landing.png" alt="Four titles filling the screen"><figcaption>Two by two at every width.</figcaption></figure>
+<pre><code>&lt;nav class="tiles tiles--full" aria-label="Sections"&gt;
+  &lt;a class="tone-sky" href="design-thoughts.html"&gt;design thoughts&lt;/a&gt;
+  ...
+&lt;/nav&gt;</code></pre>
+<p><code>site.js</code> puts each word on its own line and stretches it to fill the rectangle. JetBrains Mono varies only in weight, so short words look tall and narrow.</p>
+
+<h3>Readings</h3>
+<figure><img src="img/listing.png" alt="Readings with filter tags"><figcaption>Everything shows by default. One tag filters at a time; click it again to clear. Direct address: readings.html#game.</figcaption></figure>
+<pre><code>&lt;nav class="tabs tabs--filter" data-filter&gt;
+  &lt;a href="#game"&gt;game&lt;/a&gt; &lt;a href="#paper"&gt;paper&lt;/a&gt; &lt;a href="#book"&gt;book&lt;/a&gt;
+&lt;/nav&gt;
+&lt;ul class="listing" data-listing="readings"&gt;&lt;/ul&gt;</code></pre>
+<h3>Work</h3>
+<figure><img src="img/work.png" alt="Work page with preamble and tabs"><figcaption>Each tab has its own address, for example work.html#teaching.</figcaption></figure>
+<pre><code>&lt;div class="prose prose--lead" data-include="content/work/preamble.md"&gt;&lt;/div&gt;
+&lt;nav class="tabs" data-tabs&gt;
+  &lt;a href="#teaching"&gt;teaching&lt;/a&gt; ...
+&lt;/nav&gt;
+&lt;section data-panel="teaching" hidden&gt;
+  &lt;div class="prose" data-include="content/work/teaching.md"&gt;&lt;/div&gt;
+&lt;/section&gt;</code></pre>
+<p>To add a tab, add a link, a matching <code>data-panel</code> section and a Markdown file. The projects tab uses <code>&lt;ul class="listing" data-projects&gt;</code>.</p>
+<h3>About</h3>
+<figure><img src="img/about.png" alt="About page"><figcaption>&quot;know more&quot; changes the text and the suggested link, never repeating the one showing.</figcaption></figure>
+<pre><code>&lt;div data-about="original,rulebook,manual,fable"&gt;&lt;/div&gt;
+&lt;button class="btn" type="button" data-know-more&gt;know more&lt;/button&gt;
+&lt;a class="elsewhere" data-elsewhere hidden&gt;&lt;/a&gt;</code></pre>
+<p>The suggested link is a project, a reading, or a work tab (teaching, students guided, research group, publications).</p>
+
+<h3>Teaching table</h3>
+<figure><img src="img/teaching.png" alt="Course table with blurb"><figcaption>The blurb opens to the right, or under the row on screens 700px and narrower.</figcaption></figure>
+<pre><code>&lt;div class="courses" data-courses="content/work/teaching.md"&gt;&lt;/div&gt;
+&lt;script src="assets/js/marked.min.js"&gt;&lt;/script&gt;
+&lt;script src="assets/js/site.js"&gt;&lt;/script&gt;</code></pre>
+<p>A new listing category needs a copy of <code>design-thoughts.html</code> with a different <code>data-listing</code>, and the same word as <code>category</code> in posts.</p>
+<h3>Blog post</h3>
+<figure><img src="img/post.png" alt="Blog post with margin notes"></figure>
+<pre><code>&lt;div class="prose" data-markdown="content/posts"&gt;&lt;/div&gt;
+&lt;script src="assets/js/marked.min.js"&gt;&lt;/script&gt;
+&lt;script src="assets/js/site.js"&gt;&lt;/script&gt;</code></pre>
+
+<h3>Project</h3>
+<figure><img src="img/project.png" alt="Project page with fact strip"></figure>
+<pre><code>&lt;dl class="spec" data-spec="year,role,status,team,tools"&gt;&lt;/dl&gt;
+&lt;img class="hero" data-hero alt="" hidden&gt;
+&lt;div class="prose" data-markdown="content/projects"&gt;&lt;/div&gt;</code></pre>
+
+<h3>Calendar</h3>
+<figure><img src="img/calendar.png" alt="Calendar page"><figcaption>Counts come from busy.json at the root of the published site.</figcaption></figure>
+<pre><code>&lt;div class="calendar"&gt;
+  &lt;span class="weekday"&gt;Sun&lt;/span&gt; ... seven of these
+  &lt;span class="day day--outside"&gt;&lt;/span&gt;
+  &lt;button class="day heat-2 day--today"&gt;
+    &lt;span&gt;7&lt;/span&gt;&lt;span class="day-count"&gt;2&lt;/span&gt;
+  &lt;/button&gt;
+&lt;/div&gt;</code></pre>
+
+<h2>5. Class reference</h2>
+<h3>Grid and layout</h3>
+<table>
+  <tr><th>Class</th><th>Use</th></tr>
+  <tr><td><code>.page</code></td><td>Centred frame with side rules</td></tr>
+  <tr><td><code>.site-top</code>, <code>.site-footer</code></td><td>Holder for the small grid; footer</td></tr>
+  <tr><td><code>.tiles .tiles--full .tiles--mini</code></td><td>Title rectangles. Mark the current one with <code>aria-current="page"</code>.</td></tr>
+  <tr><td><code>.tabs .tabs--filter .prose--lead</code></td><td>Tab or filter row; a short text block that does not stretch</td></tr>
+  <tr><td><code>.grid</code></td><td>Grid with grey lines around cells</td></tr>
+  <tr><td><code>.cols-2 .cols-3 .cols-4 .cols-6</code></td><td>Column count; reduces on narrow screens</td></tr>
+  <tr><td><code>.span-2 .span-3 .span-all</code></td><td>Make a cell wider</td></tr>
+  <tr><td><code>.cell .cell--tight</code></td><td>Cell padding. <code>a.cell</code> becomes a clickable block.</td></tr>
+</table>
+<h3>Text and controls</h3>
+<table>
+  <tr><th>Class</th><th>Use</th></tr>
+  <tr><td><code>.page-head .page-title .page-sub .page-date</code></td><td>Title block</td></tr>
+  <tr><td><code>.btn</code></td><td>Square button or button-like link</td></tr>
+  <tr><td><code>.tags</code>, <code>.tag</code></td><td>Small outlined labels</td></tr>
+  <tr><td><code>.text-dim .text-accent .mono</code></td><td>Grey text, accent text, JetBrains Mono</td></tr>
+  <tr><td><code>.visually-hidden</code></td><td>Hidden on screen, read by screen readers</td></tr>
+</table>
+<h3>Listing, article, project, calendar</h3>
+<table>
+  <tr><th>Class</th><th>Use</th></tr>
+  <tr><td><code>.listing .entry .entry-date .entry-body .entry-title .entry-summary .empty</code></td><td>Post rows, built by <code>site.js</code></td></tr>
+  <tr><td><code>.prose</code></td><td>Serif reading column with margin</td></tr>
+  <tr><td><code>.sidenote .marginnote .note-ref .note-back .endnotes</code></td><td>Notes, built from Markdown. A <code>.marginnote</code> written by hand in HTML stays in the text on narrow screens.</td></tr>
+  <tr><td><code>.courses .course-table .course-semester .course-name .course-blurb .course-when</code></td><td>Teaching table, built by <code>site.js</code></td></tr>
+  <tr><td><code>.elsewhere .elsewhere-kind .elsewhere-title</code></td><td>Suggested link in a box</td></tr>
+  <tr><td><code>.fullwidth</code></td><td>Span text and margin</td></tr>
+  <tr><td><code>.spec</code>, <code>.hero</code></td><td>Project fact strip and lead image</td></tr>
+  <tr><td><code>.calendar-bar .calendar-controls .calendar-stats</code></td><td>Month title, buttons, totals</td></tr>
+  <tr><td><code>.calendar .weekday .day .day-count .event</code></td><td>Month view</td></tr>
+  <tr><td><code>.day--outside .day--off .day--today .day--selected</code></td><td>Day states</td></tr>
+  <tr><td><code>.heat-0</code> to <code>.heat-5</code></td><td>Busy-ness shading</td></tr>
+  <tr><td><code>.legend .legend-key .status .status--error .day-detail .calendar-foot</code></td><td>Key, messages, selected day, footnote</td></tr>
+</table>
+
+<h2>6. Colour and type</h2>
+<p>Inner pages use light blue. The title rectangles each carry their own tone.</p>
+<table>
+  <tr><th>Colour class</th><th>Value and current use</th></tr>
+  <tr><td><span class="sw" style="background:#9cc9ec"></span><code>.tone-sky</code></td><td>#9cc9ec - accent on inner pages, design thoughts</td></tr>
+  <tr><td><span class="sw" style="background:#98bf83"></span><code>.tone-green</code></td><td>#98bf83 - about</td></tr>
+  <tr><td><span class="sw" style="background:#f2f2f2"></span><code>.tone-white</code></td><td>#f2f2f2 - work</td></tr>
+  <tr><td><span class="sw" style="background:#b494b8"></span><code>.tone-magenta</code></td><td>#b494b8 - readings</td></tr>
+  <tr><td><span class="sw" style="background:#82bab2"></span><code>.tone-cyan</code></td><td>#82bab2 - spare</td></tr>
+  <tr><td><span class="sw" style="background:#cc7f78"></span><code>.tone-red</code></td><td>#cc7f78 - error messages</td></tr>
+</table>
+<table>
+  <tr><th>Variable</th><th>Controls</th></tr>
+  <tr><td><code>--bg</code>, <code>--fg</code>, <code>--fg-dim</code></td><td>Background, text, secondary text</td></tr>
+  <tr><td><code>--line</code></td><td>Grid lines, #8a8a8a</td></tr>
+  <tr><td><code>--accent</code></td><td>Links, markers, hovers</td></tr>
+  <tr><td><code>--font</code></td><td>JetBrains Mono: headings, navigation, dates, tags, buttons, code</td></tr>
+  <tr><td><code>--font-serif</code></td><td>Palatino Linotype or Palatino, else the bundled TeX Gyre Pagella: paragraphs, lists, quotes, tables, notes, summaries</td></tr>
+  <tr><td><code>--text-read</code>, <code>--text-note</code></td><td>Size of reading text and notes</td></tr>
+  <tr><td><code>--page-max</code></td><td>Page width, 66rem</td></tr>
+</table>
+<h2>7. Limits and troubleshooting</h2>
+<table>
+  <tr><th>Symptom or limit</th><th>Cause and fix</th></tr>
+  <tr><td>"Browsers block loading files from disk"</td><td>Opened as a file. Use <code>serve.ps1</code>.</td></tr>
+  <tr><td>"returned 404" on a post</td><td>The file name and <code>?p=</code> differ. GitHub Pages is case-sensitive.</td></tr>
+  <tr><td>Listing shows a JSON error</td><td>Check commas and quotes in <code>posts.json</code> or <code>projects.json</code>.</td></tr>
+  <tr><td>Post is missing from a listing</td><td>No entry in <code>posts.json</code>, or a misspelt <code>category</code>.</td></tr>
+  <tr><td>Link previews and search results show a generic title</td><td>Text is added by JavaScript after the page loads. This is the cost of having no build step.</td></tr>
+  <tr><td>Raw HTML in Markdown runs as written</td><td>Only publish Markdown you wrote or have read.</td></tr>
+</table>
+
+</body>
+</html>

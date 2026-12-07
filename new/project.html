@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>project</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div class="page">
+    <header class="site-top">
+      <nav class="tiles tiles--mini" aria-label="Sections">
+        <a class="tone-green" href="about.html">about</a>
+        <a class="tone-white" href="work.html" aria-current="page">work</a>
+        <a class="tone-sky" href="design-thoughts.html">design thoughts</a>
+        <a class="tone-magenta" href="readings.html">readings</a>
+      </nav>
+    </header>
+    <!-- One template for every project: project.html?p=NAME shows content/projects/NAME.md -->
+    <main>
+      <article>
+        <header class="page-head">
+          <h1 class="page-title" data-meta="title">project</h1>
+          <p class="page-sub" data-meta="summary" hidden></p>
+        </header>
+        <dl class="spec" data-spec="year,role,status,team,tools"></dl>
+        <img class="hero" data-hero alt="" hidden>
+        <div class="prose" data-markdown="content/projects">
+          <p class="text-dim">Loading...</p>
+        </div>
+      </article>
+    </main>
+    <footer class="site-footer">malay dhamelia</footer>
+  </div>
+  <script src="assets/js/marked.min.js"></script>
+  <script src="assets/js/site.js"></script>
+</body>
+</html>

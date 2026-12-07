@@ -1,0 +1,34 @@
+[
+  {
+    "slug": "sample-margin-notes",
+    "category": "design-thoughts",
+    "title": "Sample: writing with margin notes",
+    "date": "2026-12-07",
+    "summary": "Every Markdown feature the stylesheet handles, on one page. Replace with your own writing.",
+    "tags": ["sample", "markdown"]
+  },
+  {
+    "slug": "sample-game-reading",
+    "category": "readings",
+    "title": "Sample: a game reading",
+    "date": "2026-12-07",
+    "summary": "A starting outline for reading a game.",
+    "tags": ["game", "sample"]
+  },
+  {
+    "slug": "sample-paper-reading",
+    "category": "readings",
+    "title": "Sample: a paper reading",
+    "date": "2026-12-07",
+    "summary": "A starting outline for notes on a paper.",
+    "tags": ["paper", "sample"]
+  },
+  {
+    "slug": "sample-book-reading",
+    "category": "readings",
+    "title": "Sample: a book reading",
+    "date": "2026-12-07",
+    "summary": "A starting outline for notes on a book.",
+    "tags": ["book", "sample"]
+  }
+]

@@ -1,0 +1,471 @@
+/* ==========================================================================
+   brutalist-terminal stylesheet
+   Black ground, white type, visible grey grid lines.
+   Headings and interface: JetBrains Mono. Reading text: Palatino.
+
+    1. Tokens          5. Page header         9. Project
+    2. Base            6. Blog listing       10. Calendar
+    3. Grid and page   7. Article            11. Utilities
+    4. Title tiles     8. Margin notes + endnotes
+   ========================================================================== */
+
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300..800;1,300..800&display=swap");
+@font-face { font-family: "Pagella"; font-weight: 400; font-style: normal; font-display: swap; src: url("../fonts/texgyrepagella-regular.otf") format("opentype"); }
+@font-face { font-family: "Pagella"; font-weight: 400; font-style: italic; font-display: swap; src: url("../fonts/texgyrepagella-italic.otf") format("opentype"); }
+@font-face { font-family: "Pagella"; font-weight: 700; font-style: normal; font-display: swap; src: url("../fonts/texgyrepagella-bold.otf") format("opentype"); }
+@font-face { font-family: "Pagella"; font-weight: 700; font-style: italic; font-display: swap; src: url("../fonts/texgyrepagella-bolditalic.otf") format("opentype"); }
+
+/* 1. Tokens ---------------------------------------------------------------- */
+:root {
+  color-scheme: dark;
+
+  --bg: #000000;
+  --fg: #f2f2f2;
+  --fg-dim: #a6a6a6;
+  --line: #8a8a8a;        /* grid lines */
+  --line-faint: #333333;  /* margin rule */
+  --panel: #0d0d0d;
+
+  /* muted terminal palette */
+  --sky: #9cc9ec;         /* the accent on every inner page */
+  --green: #98bf83;
+  --magenta: #b494b8;
+  --cyan: #82bab2;
+  --red: #cc7f78;
+
+  --accent: var(--sky);
+
+  --font: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --font-serif: "Palatino Linotype", Palatino, "Pagella", Georgia, serif;
+  --text-xs: 0.75rem;
+  --text-s: 0.85rem;
+  --text-m: 1rem;
+  --text-read: 1.175rem;  /* serif reading size */
+  --text-note: 0.95rem;
+  --text-l: 1.35rem;
+  --text-xl: clamp(2rem, 6vw, 3.75rem);
+
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 3rem;
+
+  --rule: 1px;
+  --page-max: 66rem;
+}
+
+/* Colour helpers: set --accent on any element and its children follow it */
+.tone-sky     { --accent: var(--sky); }
+.tone-white   { --accent: var(--fg); }
+.tone-green   { --accent: var(--green); }
+.tone-magenta { --accent: var(--magenta); }
+.tone-cyan    { --accent: var(--cyan); }
+.tone-red     { --accent: var(--red); }
+
+/* 2. Base ------------------------------------------------------------------ */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { background: var(--bg); -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: var(--text-m);
+  line-height: 1.65;
+  font-variant-ligatures: none;
+}
+
+h1, h2, h3, h4 { margin: 0; font-family: var(--font); line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; text-transform: lowercase; }
+p { margin: 0 0 var(--space-2); }
+img, video { max-width: 100%; height: auto; }
+
+a { color: var(--accent); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+a:hover { background: var(--accent); color: var(--bg); text-decoration: none; }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: -3px; }
+
+::selection { background: var(--fg); color: var(--bg); }
+[hidden] { display: none !important; }
+
+/* 3. Grid and page --------------------------------------------------------- */
+/* A .grid draws its own lines: 1px gaps filled by each cell's outline. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr));
+  gap: var(--rule);
+  margin: var(--rule);
+}
+.grid > * { outline: var(--rule) solid var(--line); min-width: 0; }
+
+.cols-2 { --cols: 2; }
+.cols-3 { --cols: 3; }
+.cols-4 { --cols: 4; }
+.cols-6 { --cols: 6; }
+.span-2 { grid-column: span 2; }
+.span-3 { grid-column: span 3; }
+.span-all { grid-column: 1 / -1; }
+
+.cell { padding: var(--space-3); }
+.cell--tight { padding: var(--space-1) var(--space-2); }
+
+a.cell { display: block; text-decoration: none; color: var(--fg); }
+a.cell:hover { background: var(--accent); color: var(--bg); }
+a.cell:hover * { color: inherit; }
+
+@media (max-width: 760px) {
+  .cols-3, .cols-4, .cols-6 { --cols: 2; }
+  .cols-2 { --cols: 1; }
+  .span-2, .span-3 { grid-column: 1 / -1; }
+}
+
+/* Page frame: centred column with vertical rules down both sides */
+.page {
+  max-width: var(--page-max);
+  min-height: 100vh;
+  margin: 0 auto;
+  border-inline: var(--rule) solid var(--line);
+  display: flex;
+  flex-direction: column;
+}
+.page > main,
+.page > main > article { flex: 1; display: flex; flex-direction: column; }
+.page .prose { flex: 1; width: 100%; }
+.page .prose.prose--lead { flex: 0 0 auto; }
+
+.site-top { border-bottom: var(--rule) solid var(--line); }
+.site-footer {
+  border-top: var(--rule) solid var(--line);
+  padding: var(--space-2) var(--space-3);
+  color: var(--fg-dim);
+  font-size: var(--text-xs);
+  text-transform: lowercase;
+}
+
+/* 4. Title tiles ----------------------------------------------------------- */
+/* Section titles; site.js stretches each word to fill its rectangle.
+   .tiles--full is the landing page; .tiles--mini sits top left elsewhere.   */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: var(--rule);
+}
+.tiles a {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--tile-gap);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--tile-pad);
+  overflow: hidden;
+  outline: var(--rule) solid var(--line);
+  color: var(--accent);
+  font-weight: 800;
+  line-height: 1.1;
+  text-decoration: none;
+  text-transform: lowercase;
+}
+.tiles a:hover, .tiles a[aria-current="page"] { background: var(--accent); color: var(--bg); }
+.tiles svg { display: block; flex: 1; width: 100%; min-height: 0; fill: currentColor; }
+.tiles text { font-family: var(--font); font-size: 100px; font-weight: 800; }
+
+.tiles--full {
+  --tile-pad: clamp(0.75rem, 2.5vmin, 2rem);
+  --tile-gap: clamp(0.5rem, 2vmin, 1.5rem);
+  height: 100vh;
+  height: 100dvh;
+  padding: var(--rule);
+}
+.tiles--mini {
+  --tile-pad: 0.45rem;
+  --tile-gap: 0.25rem;
+  width: min(100%, 18rem);
+  height: 7.5rem;
+  padding-right: var(--rule);
+  font-size: var(--text-xs);
+}
+/* Tabs: a row of links that swap the panel below */
+.tabs { display: flex; flex-wrap: wrap; gap: var(--rule); padding-block: var(--rule); border-top: var(--rule) solid var(--line); overflow: hidden; }
+.tabs a { flex: 1 0 auto; padding: var(--space-1) var(--space-2); outline: var(--rule) solid var(--line); color: var(--fg); font-size: var(--text-s); text-decoration: none; text-transform: lowercase; }
+.tabs a:hover { background: var(--accent); color: var(--bg); }
+.tabs a[aria-current="true"] { background: var(--fg); color: var(--bg); }
+.tabs--filter { border-top: 0; border-bottom: var(--rule) solid var(--line); }
+/* 5. Page header ----------------------------------------------------------- */
+.page-head { padding: var(--space-4) var(--space-3) var(--space-3); border-bottom: var(--rule) solid var(--line); }
+.page-title { font-size: var(--text-xl); overflow-wrap: anywhere; }
+.page-sub { margin: var(--space-2) 0 0; max-width: 60ch; color: var(--fg-dim); font-family: var(--font-serif); font-size: var(--text-read); }
+.page-date { margin: var(--space-2) 0; color: var(--fg-dim); font-size: var(--text-s); }
+
+/* 6. Blog listing ---------------------------------------------------------- */
+.listing { list-style: none; margin: 0; padding: 0; }
+.entry { border-bottom: var(--rule) solid var(--line); }
+.entry > a {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  color: var(--fg);
+  text-decoration: none;
+}
+.entry-date {
+  padding: var(--space-3);
+  border-right: var(--rule) solid var(--line);
+  color: var(--fg-dim);
+  font-size: var(--text-s);
+}
+.entry-body { padding: var(--space-3); }
+.entry-title { display: block; font-size: var(--text-l); font-weight: 700; line-height: 1.3; text-transform: lowercase; }
+.entry-summary { display: block; margin-top: var(--space-1); max-width: 68ch; color: var(--fg-dim); font-family: var(--font-serif); font-size: var(--text-read); line-height: 1.5; }
+.entry-body .tags { margin-top: var(--space-2); }
+.entry > a:hover { background: var(--accent); color: var(--bg); }
+.entry > a:hover * { color: var(--bg); border-color: var(--bg); }
+
+.tags { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.tag { border: var(--rule) solid var(--line); padding: 0 var(--space-1); color: var(--accent); font-size: var(--text-xs); text-transform: lowercase; }
+
+.empty { padding: var(--space-4) var(--space-3); color: var(--fg-dim); font-family: var(--font-serif); font-size: var(--text-read); }
+
+@media (max-width: 640px) {
+  .entry > a { grid-template-columns: 1fr; }
+  .entry-date { border-right: 0; padding-bottom: 0; }
+  .entry-body { padding-top: var(--space-1); }
+}
+
+/* 7. Article --------------------------------------------------------------- */
+/* .prose is the serif reading column; it reserves a margin for notes. */
+.prose {
+  --note-width: clamp(12rem, 24vw, 18rem);
+  --gutter: 3rem;
+  position: relative;
+  max-width: calc(42rem + var(--note-width) + var(--gutter) + 2 * var(--space-3));
+  padding: var(--space-4) calc(var(--note-width) + var(--gutter) + var(--space-3)) var(--space-4) var(--space-3);
+  font-family: var(--font-serif);
+  font-size: var(--text-read);
+  line-height: 1.65;
+  overflow-wrap: break-word;
+}
+.prose::before { /* the rule between text and margin */
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: calc(var(--note-width) + var(--space-3) + var(--gutter) / 2);
+  border-left: var(--rule) solid var(--line-faint);
+}
+.prose::after { content: ""; display: block; clear: both; }
+
+.prose > :first-child { margin-top: 0; }
+.prose h2 { margin: var(--space-4) 0 var(--space-2); font-size: var(--text-l); }
+.prose h2::before { content: "## "; color: var(--accent); }
+.prose h3 { margin: var(--space-3) 0 var(--space-1); font-size: var(--text-m); }
+.prose h3::before { content: "### "; color: var(--accent); }
+.prose ul, .prose ol { margin: 0 0 var(--space-2); padding-left: 1.75rem; }
+.prose li { margin-bottom: 0.25rem; }
+.prose ul > li::marker { content: "- "; color: var(--accent); font-family: var(--font); }
+.prose ol > li::marker { color: var(--accent); }
+.prose blockquote { margin: var(--space-3) 0; padding: 0 0 0 var(--space-3); border-left: 3px solid var(--accent); color: var(--fg-dim); font-style: italic; }
+.prose hr { border: 0; border-top: var(--rule) solid var(--line); margin: var(--space-4) 0; }
+.prose img { display: block; border: var(--rule) solid var(--line); }
+.prose figure { position: relative; margin: var(--space-3) 0; background: var(--bg); }
+.prose figcaption { margin-top: var(--space-1); color: var(--fg-dim); font-size: var(--text-note); }
+
+.prose code { font-family: var(--font); font-size: 0.8em; color: var(--accent); }
+.prose pre {
+  position: relative;
+  margin: var(--space-3) 0;
+  padding: var(--space-2);
+  overflow-x: auto;
+  background: var(--panel);
+  border: var(--rule) solid var(--line);
+  font-family: var(--font);
+  font-size: var(--text-s);
+}
+.prose pre code { color: var(--fg); font-size: inherit; }
+
+.prose table { display: block; position: relative; overflow-x: auto; border-collapse: collapse; margin: var(--space-3) 0; font-size: var(--text-note); background: var(--bg); }
+.prose th, .prose td { border: var(--rule) solid var(--line); padding: var(--space-1) var(--space-2); text-align: left; vertical-align: top; }
+.prose th { color: var(--accent); font-family: var(--font); font-size: var(--text-s); text-transform: lowercase; }
+
+/* 8. Margin notes + endnotes ----------------------------------------------- */
+/* Wide screens: notes float in the margin.
+   900px and below: generated notes are listed at the end instead. */
+.note-ref {
+  margin-left: 0.1em;
+  font-family: var(--font);
+  font-size: 0.65em;
+  font-weight: 800;
+  line-height: 0;
+  vertical-align: super;
+  text-decoration: none;
+}
+.note-ref--star { display: none; }
+
+.sidenote, .marginnote {
+  float: right;
+  clear: right;
+  position: relative;
+  width: var(--note-width);
+  margin: 0.2rem calc(-1 * (var(--note-width) + var(--gutter))) var(--space-2) 0;
+  color: var(--fg-dim);
+  font-family: var(--font-serif);
+  font-size: var(--text-note);
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.5;
+  text-align: left;
+  text-transform: none;
+}
+.sidenote img, .marginnote img { margin: var(--space-1) 0; }
+.note-back { margin-right: 0.4em; font-family: var(--font); font-size: 0.8em; font-weight: 800; text-decoration: none; }
+
+.is-highlighted { background: rgba(156, 201, 236, 0.18); outline: var(--rule) solid var(--accent); outline-offset: 4px; color: var(--fg); }
+
+.endnotes { display: none; clear: both; margin-top: var(--space-4); border-top: var(--rule) solid var(--line); }
+.prose .endnotes h2 { margin-top: var(--space-3); }
+.prose .endnotes ul { list-style: none; padding: 0; }
+.prose .endnotes li { margin-bottom: var(--space-2); font-size: var(--text-note); }
+.prose .endnotes li::marker { content: ""; }
+
+/* break out across text + margin */
+.prose .fullwidth { clear: both; width: calc(100% + var(--note-width) + var(--gutter)); max-width: none; }
+
+@media (max-width: 900px) {
+  .prose { padding-right: var(--space-3); }
+  .prose::before { display: none; }
+  .sidenote.has-endnote, .marginnote.has-endnote { display: none; }
+  .note-ref--star { display: inline; }
+  .endnotes { display: block; }
+  /* notes written by hand in HTML have no endnote, so they stay in the text */
+  .sidenote, .marginnote {
+    display: block;
+    float: none;
+    width: auto;
+    margin: var(--space-2) 0 var(--space-2) var(--space-2);
+    padding-left: var(--space-2);
+    border-left: var(--rule) solid var(--line);
+  }
+  .prose .fullwidth { width: 100%; }
+}
+
+/* 9. Project --------------------------------------------------------------- */
+/* key/value strip under the project title */
+.spec {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--rule);
+  margin: 0;
+  padding-bottom: var(--rule);
+  overflow: hidden;
+}
+.spec > div { outline: var(--rule) solid var(--line); padding: var(--space-2) var(--space-3); }
+.spec dt { color: var(--accent); font-size: var(--text-xs); text-transform: lowercase; }
+.spec dd { margin: 0; font-family: var(--font-serif); font-size: var(--text-read); }
+
+.hero { display: block; width: 100%; border-bottom: var(--rule) solid var(--line); }
+
+/* Teaching: course table with the chosen blurb to its right ---------------- */
+.courses { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: start; }
+.course-table { width: 100%; border-collapse: collapse; }
+.course-table th, .course-table td { border: var(--rule) solid var(--line); border-left: 0; padding: var(--space-1) var(--space-2); text-align: left; vertical-align: top; }
+.course-table th { color: var(--accent); font-size: var(--text-s); text-transform: lowercase; }
+.course-semester { width: 11rem; color: var(--fg-dim); font-size: var(--text-s); white-space: nowrap; }
+.course-name { display: block; width: 100%; padding: 0; border: 0; background: none; color: var(--fg); font-family: var(--font-serif); font-size: var(--text-read); text-align: left; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.course-name:hover, .course-name[aria-expanded="true"] { background: var(--accent); color: var(--bg); }
+.course-blurb { padding: var(--space-3); font-family: var(--font-serif); font-size: var(--text-read); }
+.course-blurb h3 { font-size: var(--text-l); }
+.course-when { margin: var(--space-1) 0 var(--space-2); color: var(--fg-dim); font-family: var(--font); font-size: var(--text-s); }
+
+@media (max-width: 700px) {
+  .courses { grid-template-columns: minmax(0, 1fr); }
+  .course-table th, .course-table td { border-right: 0; }
+  .course-semester { width: 8rem; }
+  .course-blurb { padding: var(--space-2) 0; }
+}
+
+/* A suggested link in a box (about page) ----------------------------------- */
+.elsewhere { display: block; margin: 0 0 var(--space-3); padding: var(--space-2); border: var(--rule) solid var(--line); color: var(--fg); text-decoration: none; }
+.elsewhere-kind { display: block; color: var(--accent); font-family: var(--font); font-size: var(--text-xs); text-transform: lowercase; }
+.elsewhere-title { display: block; font-family: var(--font); font-weight: 700; text-transform: lowercase; }
+.elsewhere:hover { background: var(--accent); color: var(--bg); }
+.elsewhere:hover span { color: var(--bg); }
+
+/* 10. Calendar ------------------------------------------------------------- */
+.calendar-bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-2); padding: var(--space-3); border-bottom: var(--rule) solid var(--line); }
+.calendar-controls { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.calendar-stats { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); min-height: 1.65em; margin: var(--space-1) 0 0; color: var(--fg-dim); font-size: var(--text-s); }
+.calendar-stats b { color: var(--fg); }
+.calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--rule); margin: var(--rule) 0; }
+.calendar > * { outline: var(--rule) solid var(--line); min-width: 0; }
+.calendar.busy .day { opacity: 0.55; }
+.weekday { padding: var(--space-1); color: var(--accent); font-size: var(--text-xs); text-transform: lowercase; text-align: center; }
+.day {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 0.25rem;
+  min-height: 6rem;
+  margin: 0;
+  padding: var(--space-1);
+  border: 0;
+  border-radius: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--text-s);
+  text-align: left;
+}
+button.day { cursor: pointer; }
+button.day:hover { box-shadow: inset 0 0 0 2px var(--fg); }
+.day--outside { color: var(--line-faint); }
+.day--off { color: var(--fg-dim); }
+.day--today { box-shadow: inset 0 0 0 2px var(--accent); }
+.day--selected { box-shadow: inset 0 0 0 3px var(--fg); }
+.day-count { align-self: flex-end; font-size: var(--text-l); font-weight: 800; line-height: 1; }
+.event { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-left: 3px solid var(--accent); padding-left: 0.35rem; font-size: var(--text-xs); }
+
+/* heat levels for a busy-ness calendar */
+.heat-0 { background: var(--bg); }
+.heat-1 { background: #101c27; }
+.heat-2 { background: #1c3346; }
+.heat-3 { background: #2f5674; }
+.heat-4 { background: #6598bd; color: var(--bg); }
+.heat-5 { background: var(--sky); color: var(--bg); }
+
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-3); color: var(--fg-dim); font-size: var(--text-xs); }
+.legend-key { min-width: 2.5rem; padding: 0 var(--space-1); border: var(--rule) solid var(--line); text-align: center; }
+.status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-bottom: var(--rule) solid var(--line); font-family: var(--font-serif); font-size: var(--text-read); }
+.status--error { border-left: 4px solid var(--red); }
+.day-detail { padding: var(--space-3); border-block: var(--rule) solid var(--line); }
+.day-detail h2 { font-size: var(--text-l); }
+.day-detail p { margin: var(--space-1) 0 0; color: var(--fg-dim); font-family: var(--font-serif); font-size: var(--text-read); }
+.day-detail .day-total { font-family: var(--font); font-size: var(--text-s); }
+.calendar-foot { margin: 0; padding: var(--space-2) var(--space-3); color: var(--fg-dim); font-family: var(--font-serif); font-size: var(--text-note); }
+
+@media (max-width: 640px) {
+  .day { min-height: 3.25rem; padding: 0.25rem; }
+  .day .event { height: 3px; padding: 0; font-size: 0; }
+  .day-count { font-size: var(--text-m); }
+}
+
+/* 11. Utilities ------------------------------------------------------------ */
+.btn {
+  display: inline-block;
+  padding: var(--space-1) var(--space-2);
+  border: var(--rule) solid var(--line);
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: var(--text-s);
+  line-height: 1.4;
+  text-transform: lowercase;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn:hover { background: var(--accent); color: var(--bg); }
+.text-dim { color: var(--fg-dim); }
+.text-accent { color: var(--accent); }
+.mono { font-family: var(--font); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
