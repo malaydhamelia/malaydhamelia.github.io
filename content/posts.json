@@ -1,0 +1,66 @@
+[
+  {
+    "slug": "now-2021",
+    "category": "readings",
+    "title": "Now (2021)",
+    "date": "2021-01-01",
+    "summary": "Back on campus after eleven months at home: reading, PhD work, and a new keyboard.",
+    "tags": ["now"]
+  },
+  {
+    "slug": "laughter-is-vital",
+    "category": "readings",
+    "title": "Laughter is vital",
+    "date": "2020-12-22",
+    "summary": "Notes on an Aeon essay about Henri Bergson's conditions for laughter.",
+    "tags": ["article", "bfm"]
+  },
+  {
+    "slug": "resources-to-hack-the-research-workflow",
+    "category": "readings",
+    "title": "Resources to hack the research workflow",
+    "date": "2020-07-29",
+    "summary": "A list of free tools for doing research systematically, with a changelog.",
+    "tags": ["research", "workflow"]
+  },
+  {
+    "slug": "now-no-1",
+    "category": "readings",
+    "title": "Now no.1",
+    "date": "2020-07-20",
+    "summary": "An early \"now\" entry: what I was doing and thinking about in mid-2020.",
+    "tags": ["now"]
+  },
+  {
+    "slug": "is-behaviour-change-a-wicked-problem",
+    "category": "readings",
+    "title": "Is Behaviour change a wicked problem?",
+    "date": "2018-08-26",
+    "summary": "Lessons from two Master's design projects on why design for behaviour change is a wicked problem.",
+    "tags": ["reflection", "design", "behaviour change"]
+  },
+  {
+    "slug": "sample-game-reading",
+    "category": "readings",
+    "title": "Sample: a game reading",
+    "date": "2026-12-07",
+    "summary": "Every Markdown feature the stylesheet handles, on one page. Replace with your own writing.",
+    "tags": ["game", "sample"]
+  },
+  {
+    "slug": "sample-paper-reading",
+    "category": "readings",
+    "title": "Sample: a paper reading",
+    "date": "2026-12-07",
+    "summary": "A starting outline for notes on a paper.",
+    "tags": ["paper", "sample"]
+  },
+  {
+    "slug": "sample-book-reading",
+    "category": "readings",
+    "title": "Sample: a book reading",
+    "date": "2026-12-07",
+    "summary": "A starting outline for notes on a book.",
+    "tags": ["book", "sample"]
+  }
+]

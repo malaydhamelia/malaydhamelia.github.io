@@ -1,0 +1,44 @@
+[
+  {
+    "slug": "ad-ventura",
+    "title": "Ad-ventura",
+    "year": "2020",
+    "summary": "The Depository of Attentions: a satirical web artwork on the attention economy."
+  },
+  {
+    "slug": "kasa-kaay",
+    "title": "कसं काय!",
+    "year": "2020",
+    "summary": "A hoodie design for a student chapter, built on wordplay and Bergson's theory of humour."
+  },
+  {
+    "slug": "amabie",
+    "title": "Amabie: A twitter bot that tweets hope",
+    "year": "2020",
+    "summary": "A Twitter bot that retweets every Amabie image, a Japanese yokai said to ward off epidemics."
+  },
+  {
+    "slug": "research-from-idc",
+    "title": "Research from IDC",
+    "year": "2020",
+    "summary": "An analysis of 277 papers from fifty years of IDC research, and a data story to explore them."
+  },
+  {
+    "slug": "love-death-robots",
+    "title": "Love, Death and Robots",
+    "year": "2019",
+    "summary": "A generative sketch for daily profile pictures, inspired by the animated anthology."
+  },
+  {
+    "slug": "vyartha",
+    "title": "Vyartha",
+    "year": "2014",
+    "summary": "A 410-page book of reposted images and conversations, made with a friend in our last year of engineering."
+  },
+  {
+    "slug": "sample-project",
+    "title": "Sample project",
+    "year": "2026",
+    "summary": "A placeholder. Replace it with a real project."
+  }
+]
