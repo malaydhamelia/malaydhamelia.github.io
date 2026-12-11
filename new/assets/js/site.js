@@ -1,13 +1,19 @@
 /* Site behaviour. No build step: everything happens in the browser.
    - .tiles                  section titles stretched to fill their rectangles
-   - [data-include="f.md"]   renders one Markdown file inside an ordinary page
-   - [data-projects]         project list, read from content/projects.json
-   - [data-courses="f.md"]   teaching table with a blurb per course
-   - [data-filter]           tag links that narrow a listing
-   - [data-about="a,b"]      random text from content/about/, plus a random link elsewhere
+   - .tiles--full            landing page: rectangles are cut differently on every load
+   - [data-tip="text"]       tooltip on any element (Markdown: {word|text})
    - [data-tabs]             tab links that show the matching [data-panel]
+   - [data-include="f.md"]   renders one Markdown file inside an ordinary page
+   - [data-courses="f.md"]   teaching table, a blurb per course
+   - [data-bookmarks="f.md"] bookmarks table, a blurb per bookmark
+   - [data-microblog="f.md"] short thoughts separated by --- lines
+   - [data-settings]         font and size settings, read from content/fonts.json
+   - [data-about="a,b"]      random text from content/about/, plus a random link elsewhere
+   - [data-projects]         project list, read from content/projects.json
    - [data-listing="slug"]   blog listing for one category, read from content/posts.json
-   - [data-markdown="dir"]   renders dir/<?p=slug>.md  (needs marked.min.js first)        */
+   - [data-filter]           tag links that narrow a listing
+   - [data-markdown="dir"]   renders dir/<?p=slug>.md  (needs marked.min.js first)
+   Saved font settings are applied by prefs.js, which every page loads in its head. */
 (function () {
   "use strict";
 
@@ -32,173 +38,189 @@
     target.replaceChildren(el("p", "empty", msg));
   }
 
-  /* ---------- title tiles ---------- */
-  // One stretched line per word: each SVG's viewBox is the exact ink box of the word.
-  function fitTiles(nav) {
-    var font = '800 100px "JetBrains Mono"';
-    var ready = document.fonts ? document.fonts.load(font) : Promise.resolve();
-    ready.catch(function () {}).then(function () {
-      var ctx = document.createElement("canvas").getContext("2d");
-      ctx.font = font + ", monospace";
-      var NS = "http://www.w3.org/2000/svg";
-
-      nav.querySelectorAll("a").forEach(function (a) {
-        var name = a.textContent.trim().replace(/\s+/g, " ");
-        a.setAttribute("aria-label", name);
-        a.replaceChildren.apply(a, name.toLowerCase().split(" ").map(function (word) {
-          var m = ctx.measureText(word);
-          var svg = document.createElementNS(NS, "svg");
-          svg.setAttribute("viewBox", [
-            -m.actualBoundingBoxLeft,
-            -m.actualBoundingBoxAscent,
-            m.actualBoundingBoxLeft + m.actualBoundingBoxRight,
-            m.actualBoundingBoxAscent + m.actualBoundingBoxDescent
-          ].join(" "));
-          svg.setAttribute("preserveAspectRatio", "none");
-          svg.setAttribute("aria-hidden", "true");
-          var text = document.createElementNS(NS, "text");
-          text.textContent = word;
-          svg.appendChild(text);
-          return svg;
-        }));
-      });
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
 
-  /* ---------- listing ---------- */
-  // With a [data-filter] nav on the page, #tag in the address narrows the list.
-  function listing(list) {
-    var category = list.getAttribute("data-listing");
-    var filter = document.querySelector("[data-filter]");
+  // any item except the one showing now
+  function another(items, current) {
+    var pool = items.filter(function (x) { return x !== current; });
+    if (!pool.length) pool = items;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
 
-    function entry(p) {
-      var li = el("li", "entry");
-      var a = el("a");
-      a.href = "post.html?p=" + encodeURIComponent(p.slug);
-      var date = el("time", "entry-date", p.date);
-      date.dateTime = p.date;
-      var body = el("span", "entry-body");
-      body.appendChild(el("span", "entry-title", p.title));
-      if (p.summary) body.appendChild(el("span", "entry-summary", p.summary));
-      if (p.tags && p.tags.length) {
-        var tags = el("span", "tags");
-        p.tags.forEach(function (t) { tags.appendChild(el("span", "tag", t)); });
-        body.appendChild(tags);
+  /* ---------- title tiles ---------- */
+  // One stretched line per word: each SVG's viewBox is the exact ink box of the word.
+  var refitters = [];
+
+  function fitTiles(nav) {
+    var NS = "http://www.w3.org/2000/svg";
+
+    function run() {
+      var stack = getComputedStyle(document.documentElement).getPropertyValue("--font").trim() || "monospace";
+      var font = "800 100px " + stack;
+      var ready = document.fonts ? document.fonts.load(font) : Promise.resolve();
+      ready.catch(function () {}).then(function () {
+        var ctx = document.createElement("canvas").getContext("2d");
+        ctx.font = font;
+        nav.querySelectorAll("a").forEach(function (a) {
+          if (!a.dataset.text) a.dataset.text = a.textContent.trim().replace(/\s+/g, " ");
+          var text = a.dataset.text;
+          a.setAttribute("aria-label", a.dataset.label || text);
+          a.replaceChildren.apply(a, text.toLowerCase().split(" ").map(function (word) {
+            var m = ctx.measureText(word);
+            var svg = document.createElementNS(NS, "svg");
+            svg.setAttribute("viewBox", [
+              -m.actualBoundingBoxLeft,
+              -m.actualBoundingBoxAscent,
+              m.actualBoundingBoxLeft + m.actualBoundingBoxRight,
+              m.actualBoundingBoxAscent + m.actualBoundingBoxDescent
+            ].join(" "));
+            svg.setAttribute("preserveAspectRatio", "none");
+            svg.setAttribute("aria-hidden", "true");
+            var t = document.createElementNS(NS, "text");
+            t.textContent = word;
+            svg.appendChild(t);
+            return svg;
+          }));
+        });
+      });
+    }
+    refitters.push(run);
+    run();
+  }
+
+  // measure again whenever a font arrives or the visitor changes their settings
+  function refitAll() { refitters.forEach(function (run) { run(); }); }
+  document.addEventListener("prefs-changed", refitAll);
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", refitAll);
+
+  // Landing page: cut the screen into one rectangle per title, differently each load.
+  function shuffleTiles(nav) {
+    var tiles = Array.prototype.slice.call(nav.querySelectorAll("a"));
+    var W = nav.clientWidth || window.innerWidth, H = nav.clientHeight || window.innerHeight;
+    function rand(a, b) { return a + Math.random() * (b - a); }
+    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+    function mix(a) {
+      for (var i = a.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = a[i]; a[i] = a[j]; a[j] = t;
       }
-      a.append(date, body);
-      li.appendChild(a);
-      return li;
+      return a;
+    }
+    function split(items, x, y, w, h, out) {
+      if (items.length === 1) { out.push({ a: items[0], x: x, y: y, w: w, h: h }); return; }
+      var k = 1 + Math.floor(Math.random() * (items.length - 1));
+      var ratio = clamp(k / items.length + rand(-0.15, 0.15), 0.25, 0.75);
+      var first = items.slice(0, k), second = items.slice(k);
+      if (w * rand(0.6, 1.4) > h) {   // usually cut across the longer side
+        split(first, x, y, w * ratio, h, out);
+        split(second, x + w * ratio, y, w * (1 - ratio), h, out);
+      } else {
+        split(first, x, y, w, h * ratio, out);
+        split(second, x, y + h * ratio, w, h * (1 - ratio), out);
+      }
     }
 
-    load("content/posts.json").then(function (text) {
-      var posts = JSON.parse(text)
-        .filter(function (p) { return p.category === category; })
-        .sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
-
-      function draw() {
-        var tag = filter ? decodeURIComponent(location.hash.slice(1)) : "";
-        var shown = posts.filter(function (p) { return !tag || (p.tags || []).indexOf(tag) >= 0; });
-        if (filter) {
-          filter.querySelectorAll("a").forEach(function (a) {
-            if (a.hash === "#" + tag) a.setAttribute("aria-current", "true");
-            else a.removeAttribute("aria-current");
-          });
-        }
-        if (!shown.length) list.replaceChildren(el("li", "empty", "Nothing here yet."));
-        else list.replaceChildren.apply(list, shown.map(entry));
-      }
-
-      if (filter) {
-        window.addEventListener("hashchange", draw);
-        // clicking the active tag again clears the filter
-        filter.addEventListener("click", function (e) {
-          var a = e.target.closest("a");
-          if (!a || a.hash !== location.hash) return;
-          e.preventDefault();
-          history.pushState(null, "", location.pathname + location.search);
-          draw();
-        });
-        window.addEventListener("popstate", draw);
-      }
-      draw();
-    }).catch(function (err) { fail(list, err); });
+    var out;
+    for (var tries = 0; tries < 80; tries++) {
+      out = [];
+      split(mix(tiles.slice()), 0, 0, W, H, out);
+      // no slivers: every word keeps a readable size
+      if (out.every(function (r) { return r.w >= W * 0.22 && r.h >= H * 0.2 && r.w / r.h < 4.5 && r.h / r.w < 4.5; })) break;
+    }
+    out.sort(function (p, q) { return (Math.round(p.y / H * 10) - Math.round(q.y / H * 10)) || (p.x - q.x); });
+    out.forEach(function (r) {
+      var s = r.a.style;
+      s.left = (r.x / W * 100).toFixed(4) + "%";
+      s.top = (r.y / H * 100).toFixed(4) + "%";
+      s.width = (r.w / W * 100).toFixed(4) + "%";
+      s.height = (r.h / H * 100).toFixed(4) + "%";
+      nav.appendChild(r.a);   // tab order follows what you see
+    });
+    nav.classList.add("is-shuffled");
   }
 
-  /* ---------- courses ---------- */
-  // "## semester", "### course title", then the blurb. The blurb opens to the right
-  // of the table, or under the tapped row on narrow screens.
-  function courses(root) {
-    var url = root.getAttribute("data-courses");
-    load(url).then(function (src) {
-      var rows = [], semester = "", course = null;
-      src.replace(/<!--[\s\S]*?-->/g, "").split(/\r?\n/).forEach(function (line) {
-        var s = line.match(/^##\s+(.*)$/), c = line.match(/^###\s+(.*)$/);
-        if (c) { course = { semester: semester, title: c[1].trim(), body: [] }; rows.push(course); }
-        else if (s) { semester = s[1].trim(); course = null; }
-        else if (course) course.body.push(line);
-      });
+  /* ---------- tooltips ---------- */
+  function tooltips() {
+    var tip = el("div", "tooltip");
+    tip.id = "tooltip";
+    tip.setAttribute("role", "tooltip");
+    tip.hidden = true;
+    document.body.appendChild(tip);
+    var target = null;
 
-      var table = el("table", "course-table");
-      var head = table.createTHead().insertRow();
-      head.append(el("th", null, "semester"), el("th", null, "course"));
-      var tbody = table.createTBody();
-      var panel = el("div", "course-blurb");
-      panel.id = "course-blurb";
-      panel.setAttribute("aria-live", "polite");
-      var narrow = window.matchMedia("(max-width: 700px)");
-      var open = null;   // the button of the course being shown
-
-      function place() {
-        var old = tbody.querySelector(".course-detail");
-        if (old) old.remove();
-        if (narrow.matches && open) {
-          var tr = el("tr", "course-detail");
-          var td = el("td");
-          td.colSpan = 2;
-          td.appendChild(panel);
-          tr.appendChild(td);
-          open.closest("tr").after(tr);
-        } else {
-          root.appendChild(panel);
-          panel.hidden = narrow.matches;
-          return;
-        }
-        panel.hidden = false;
-      }
-
-      rows.forEach(function (r) {
-        var tr = tbody.insertRow();
-        var button = el("button", "course-name", r.title);
-        button.type = "button";
-        button.setAttribute("aria-expanded", "false");
-        button.setAttribute("aria-controls", panel.id);
-        var cell = el("td");
-        cell.appendChild(button);
-        tr.append(el("td", "course-semester", r.semester), cell);
-
-        button.addEventListener("click", function () {
-          var closing = open === button;
-          if (open) open.setAttribute("aria-expanded", "false");
-          open = closing ? null : button;
-          if (closing) {
-            panel.replaceChildren(el("p", "text-dim", "Select a course."));
-          } else {
-            button.setAttribute("aria-expanded", "true");
-            var body = el("div");
-            body.innerHTML = marked.parse(r.body.join("\n"));
-            panel.replaceChildren(el("h3", null, r.title), el("p", "course-when", r.semester), body);
-          }
-          place();
-        });
-      });
-
-      panel.appendChild(el("p", "text-dim", "Select a course."));
-      root.replaceChildren(table);
+    function place() {
+      if (!target) return;
+      var r = target.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, m = 8;
+      var left = Math.max(m, Math.min(r.left + r.width / 2 - w / 2, window.innerWidth - w - m));
+      var top = r.top - h - 8;
+      if (top < m) top = r.bottom + 8;   // no room above
+      tip.style.left = left + "px";
+      tip.style.top = top + "px";
+    }
+    function show(t) {
+      if (target) target.removeAttribute("aria-describedby");
+      target = t;
+      tip.textContent = t.getAttribute("data-tip");
+      tip.hidden = false;
+      t.setAttribute("aria-describedby", "tooltip");
       place();
-      narrow.addEventListener("change", place);
-    }).catch(function (err) { fail(root, err); });
+    }
+    function hide() {
+      if (target) target.removeAttribute("aria-describedby");
+      target = null;
+      tip.hidden = true;
+    }
+
+    document.addEventListener("mouseover", function (e) {
+      var t = e.target.closest && e.target.closest("[data-tip]");
+      if (t) show(t); else if (target) hide();
+    });
+    document.addEventListener("focusin", function (e) {
+      var t = e.target.closest && e.target.closest("[data-tip]");
+      if (t) show(t);
+    });
+    document.addEventListener("focusout", hide);
+    // touch screens: a tap shows it, a tap elsewhere hides it
+    document.addEventListener("click", function (e) {
+      var t = e.target.closest && e.target.closest("[data-tip]");
+      if (t) show(t); else hide();
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") hide(); });
+    window.addEventListener("scroll", place, { passive: true });
+    window.addEventListener("resize", hide);
   }
+
+  // make tooltip words reachable by keyboard
+  function enhance(root) {
+    root.querySelectorAll("[data-tip]").forEach(function (n) {
+      if (!n.hasAttribute("tabindex")) n.setAttribute("tabindex", "0");
+    });
+  }
+
   /* ---------- markdown ---------- */
+  // {word|explanation} -> a tooltip
+  var tipExtension = {
+    name: "tip",
+    level: "inline",
+    start: function (s) { var i = s.indexOf("{"); return i < 0 ? undefined : i; },
+    tokenizer: function (s) {
+      var m = /^\{([^{}|]+)\|([^{}]+)\}/.exec(s);
+      if (m) return { type: "tip", raw: m[0], word: m[1].trim(), tip: m[2].trim() };
+    },
+    renderer: function (token) {
+      return '<span class="tip" tabindex="0" data-tip="' + escapeHtml(token.tip) + '">' + escapeHtml(token.word) + "</span>";
+    }
+  };
+
+  // plain Markdown, with tooltips
+  function parseMarkdown(src) {
+    return new marked.Marked({ gfm: true }).use({ extensions: [tipExtension] }).parse(src);
+  }
+
   // "key: value" lines between two --- lines at the top of the file
   function frontMatter(src) {
     var meta = {};
@@ -239,7 +261,7 @@
     var md = new marked.Marked({ gfm: true });
     var used = [], number = 0, inNote = false;
     md.use({
-      extensions: [{
+      extensions: [tipExtension, {
         name: "note",
         level: "inline",
         start: function (s) { var i = s.indexOf("[^"); return i < 0 ? undefined : i; },
@@ -312,6 +334,14 @@
     });
   }
 
+  // image paths in a .md file are relative to that file
+  function fixImages(target, url) {
+    var base = new URL(url, location.href);
+    target.querySelectorAll("img[src]").forEach(function (img) {
+      img.src = new URL(img.getAttribute("src"), base).href;
+    });
+  }
+
   function markdownPage(target) {
     var dir = target.getAttribute("data-markdown");
     var slug = new URLSearchParams(location.search).get("p") || "";
@@ -326,12 +356,8 @@
       var meta = doc.meta;
       target.innerHTML = render(doc.body);
       noteLinks(target);
-
-      // image paths in a .md file are relative to that file
-      var base = new URL(url, location.href);
-      target.querySelectorAll("img[src]").forEach(function (img) {
-        img.src = new URL(img.getAttribute("src"), base).href;
-      });
+      enhance(target);
+      fixImages(target, url);
 
       if (meta.title) document.title = meta.title;
       document.querySelectorAll("[data-meta]").forEach(function (n) {
@@ -358,7 +384,7 @@
 
       var hero = document.querySelector("[data-hero]");
       if (hero && meta.hero) {
-        hero.src = new URL(meta.hero, base).href;
+        hero.src = new URL(meta.hero, new URL(url, location.href)).href;
         hero.hidden = false;
       }
 
@@ -373,11 +399,233 @@
     load(url).then(function (src) {
       target.innerHTML = render(frontMatter(src).body, "b" + i + "-");
       noteLinks(target);
-      var base = new URL(url, location.href);
-      target.querySelectorAll("img[src]").forEach(function (img) {
-        img.src = new URL(img.getAttribute("src"), base).href;
-      });
+      enhance(target);
+      fixImages(target, url);
     }).catch(function (err) { fail(target, err); });
+  }
+
+  /* ---------- microblog ---------- */
+  // Thoughts separated by a line holding only ---. Write the newest first.
+  function microblog(list) {
+    var url = list.getAttribute("data-microblog");
+    load(url).then(function (src) {
+      var items = src.replace(/<!--[\s\S]*?-->/g, "").split(/^[ \t]*---[ \t]*$/m)
+        .map(function (s) { return s.trim(); })
+        .filter(Boolean);
+      if (!items.length) {
+        list.replaceChildren(el("li", "empty", "Nothing here yet."));
+        return;
+      }
+      list.replaceChildren.apply(list, items.map(function (text) {
+        var li = el("li", "thought");
+        li.innerHTML = parseMarkdown(text);
+        return li;
+      }));
+      enhance(list);
+      fixImages(list, url);
+    }).catch(function (err) { fail(list, err); });
+  }
+
+  /* ---------- tables with a blurb ---------- */
+  // rows: { lead, label, title, sub, body }. The blurb opens to the right of the table,
+  // or under the tapped row on narrow screens.
+  var detailCount = 0;
+  function detailTable(root, headers, rows, hint) {
+    var table = el("table", "detail-table");
+    var head = table.createTHead().insertRow();
+    headers.forEach(function (h) { head.appendChild(el("th", null, h)); });
+    var tbody = table.createTBody();
+    var panel = el("div", "detail-blurb");
+    panel.id = "detail-blurb-" + (++detailCount);
+    panel.setAttribute("aria-live", "polite");
+    var narrow = window.matchMedia("(max-width: 700px)");
+    var open = null;   // the button of the row being shown
+
+    function place() {
+      var old = tbody.querySelector(".detail-row");
+      if (old) old.remove();
+      if (narrow.matches && open) {
+        var tr = el("tr", "detail-row");
+        var td = el("td");
+        td.colSpan = headers.length;
+        td.appendChild(panel);
+        tr.appendChild(td);
+        open.closest("tr").after(tr);
+        panel.hidden = false;
+      } else {
+        root.appendChild(panel);
+        panel.hidden = narrow.matches;
+      }
+    }
+
+    rows.forEach(function (r) {
+      var tr = tbody.insertRow();
+      var button = el("button", "detail-name", r.label);
+      button.type = "button";
+      button.setAttribute("aria-expanded", "false");
+      button.setAttribute("aria-controls", panel.id);
+      var cell = el("td");
+      cell.appendChild(button);
+      if (r.lead != null) tr.appendChild(el("td", "detail-lead", r.lead));
+      tr.appendChild(cell);
+
+      button.addEventListener("click", function () {
+        var closing = open === button;
+        if (open) open.setAttribute("aria-expanded", "false");
+        open = closing ? null : button;
+        if (closing) {
+          panel.replaceChildren(el("p", "text-dim", hint));
+        } else {
+          button.setAttribute("aria-expanded", "true");
+          var body = el("div");
+          body.innerHTML = parseMarkdown(r.body.join("\n"));
+          enhance(body);
+          panel.replaceChildren(el("h3", null, r.title), el("p", "detail-when", r.sub), body);
+        }
+        place();
+      });
+    });
+
+    panel.appendChild(el("p", "text-dim", hint));
+    root.replaceChildren(table);
+    place();
+    narrow.addEventListener("change", place);
+  }
+
+  // "## semester", "### course title", then the blurb
+  function courses(root) {
+    load(root.getAttribute("data-courses")).then(function (src) {
+      var rows = [], semester = "", course = null;
+      src.replace(/<!--[\s\S]*?-->/g, "").split(/\r?\n/).forEach(function (line) {
+        var s = line.match(/^##\s+(.*)$/), c = line.match(/^###\s+(.*)$/);
+        if (c) {
+          course = { lead: semester, label: c[1].trim(), title: c[1].trim(), sub: semester, body: [] };
+          rows.push(course);
+        } else if (s) { semester = s[1].trim(); course = null; }
+        else if (course) course.body.push(line);
+      });
+      detailTable(root, ["semester", "course"], rows, "Select a course.");
+    }).catch(function (err) { fail(root, err); });
+  }
+
+  // "### who | what | when | where", then the blurb
+  function bookmarks(root) {
+    load(root.getAttribute("data-bookmarks")).then(function (src) {
+      var rows = [], current = null;
+      src.replace(/<!--[\s\S]*?-->/g, "").split(/\r?\n/).forEach(function (line) {
+        var h = line.match(/^###\s+(.*)$/);
+        if (h) {
+          var p = h[1].split("|").map(function (s) { return s.trim(); });
+          var who = p[0] || "", what = p[1] || "", when = p[2] || "", where = p[3] || "";
+          current = {
+            label: [who, what, when, where].filter(Boolean).join(" · "),
+            title: what || who,
+            sub: [who && what ? "who: " + who : "", when && "when: " + when, where && "where: " + where].filter(Boolean).join(" · "),
+            body: []
+          };
+          rows.push(current);
+        } else if (current) current.body.push(line);
+      });
+      detailTable(root, ["who / what / when / where"], rows, "Select a bookmark.");
+    }).catch(function (err) { fail(root, err); });
+  }
+
+  /* ---------- font settings ---------- */
+  function settings(root) {
+    var prefs = window.SitePrefs;
+    if (!prefs) return;
+    load("content/fonts.json").then(function (text) {
+      var cfg = JSON.parse(text);
+      var saved = prefs.read();
+
+      function byName(list, name) { return list.filter(function (f) { return f.name === name; })[0] || list[0]; }
+      function option(f) { var o = el("option", null, f.name); o.value = f.name; return o; }
+      function field(label, control, extra) {
+        var cell = el("div", "cell");
+        var l = el("label", null, label);
+        l.appendChild(control);
+        cell.appendChild(l);
+        if (extra) cell.appendChild(extra);
+        return cell;
+      }
+
+      var theme = el("select");
+      [["dark", "dark"], ["light", "light"]].forEach(function (o) { var op = el("option", null, o[1]); op.value = o[0]; theme.appendChild(op); });
+      theme.value = saved.theme === "light" ? "light" : "dark";
+      var preset = el("select"), heading = el("select"), reading = el("select");
+      cfg.presets.forEach(function (p) { preset.appendChild(option(p)); });
+      cfg.heading.forEach(function (f) { heading.appendChild(option(f)); });
+      cfg.reading.forEach(function (f) { reading.appendChild(option(f)); });
+      var size = el("input"), sizeOut = el("output");
+      var leading = el("input"), leadingOut = el("output");
+      [[size, cfg.size], [leading, cfg.leading]].forEach(function (pair) {
+        pair[0].type = "range";
+        pair[0].min = pair[1].min; pair[0].max = pair[1].max; pair[0].step = pair[1].step;
+      });
+      var reset = el("button", "btn", "reset to default");
+      reset.type = "button";
+
+      function show(state) {
+        preset.value = state.preset || "";
+        heading.value = state.heading; reading.value = state.reading;
+        size.value = state.size; sizeOut.textContent = state.size + " pt";
+        leading.value = state.leading; leadingOut.textContent = String(state.leading);
+      }
+      function url(f) {
+        return f.google ? "https://fonts.googleapis.com/css2?family=" + f.google + "&display=swap" : "";
+      }
+      function commit(state, custom) {
+        var h = byName(cfg.heading, state.heading), r = byName(cfg.reading, state.reading);
+        show({ preset: custom ? "" : state.preset, heading: h.name, reading: r.name, size: state.size, leading: state.leading });
+        var p = {
+          theme: theme.value,
+          preset: custom ? "" : state.preset,
+          heading: { name: h.name, stack: h.stack, url: url(h) },
+          reading: { name: r.name, stack: r.stack, url: url(r) },
+          size: Number(state.size), leading: Number(state.leading)
+        };
+        prefs.write(p);
+        prefs.apply(p);
+      }
+      function current() {
+        return { heading: heading.value, reading: reading.value, size: size.value, leading: leading.value };
+      }
+
+      var first = cfg.presets[0];
+      show(saved.heading ? {
+        preset: saved.preset, heading: saved.heading.name, reading: saved.reading.name, size: saved.size, leading: saved.leading
+      } : { preset: first.name, heading: first.heading, reading: first.reading, size: first.size, leading: first.leading });
+
+      preset.addEventListener("change", function () {
+        var p = byName(cfg.presets, preset.value);
+        commit({ preset: p.name, heading: p.heading, reading: p.reading, size: p.size, leading: p.leading }, false);
+      });
+      [heading, reading, size, leading].forEach(function (c) {
+        c.addEventListener("input", function () { commit(current(), true); });
+      });
+      theme.addEventListener("change", function () {
+        var p = prefs.read();
+        p.theme = theme.value;
+        prefs.write(p);
+        prefs.apply(p);
+      });
+      reset.addEventListener("click", function () {
+        prefs.write(null);
+        prefs.apply({});
+        theme.value = "dark";
+        show({ preset: first.name, heading: first.heading, reading: first.reading, size: first.size, leading: first.leading });
+      });
+
+      root.replaceChildren(
+        field("theme", theme),
+        field("preset", preset),
+        field("headings and interface", heading),
+        field("reading text", reading),
+        field("reading size", size, sizeOut),
+        field("line spacing", leading, leadingOut),
+        (function () { var c = el("div", "cell"); c.appendChild(reset); return c; })()
+      );
+    }).catch(function (err) { fail(root, err); });
   }
 
   /* ---------- project list ---------- */
@@ -420,13 +668,6 @@
   }
 
   /* ---------- about: a random text and a random place to go ---------- */
-  // any item except the one showing now
-  function another(items, current) {
-    var pool = items.filter(function (x) { return x !== current; });
-    if (!pool.length) pool = items;
-    return pool[Math.floor(Math.random() * pool.length)];
-  }
-
   function about(box) {
     var names = box.getAttribute("data-about").split(",");
     var button = document.querySelector("[data-know-more]");
@@ -438,7 +679,8 @@
       var wanted = name;
       load("content/about/" + wanted + ".md").then(function (src) {
         if (wanted !== name) return;   // a newer click has taken over
-        box.innerHTML = marked.parse(src);
+        box.innerHTML = parseMarkdown(src);
+        enhance(box);
       }).catch(function (err) { fail(box, err); });
     }
 
@@ -477,12 +719,77 @@
     text();
   }
 
+  /* ---------- listing ---------- */
+  // With a [data-filter] nav on the page, #tag in the address narrows the list.
+  function listing(list) {
+    var category = list.getAttribute("data-listing");
+    var filter = document.querySelector("[data-filter]");
+
+    function entry(p) {
+      var li = el("li", "entry");
+      var a = el("a");
+      a.href = "post.html?p=" + encodeURIComponent(p.slug);
+      var date = el("time", "entry-date", p.date);
+      date.dateTime = p.date;
+      var body = el("span", "entry-body");
+      body.appendChild(el("span", "entry-title", p.title));
+      if (p.summary) body.appendChild(el("span", "entry-summary", p.summary));
+      if (p.tags && p.tags.length) {
+        var tags = el("span", "tags");
+        p.tags.forEach(function (t) { tags.appendChild(el("span", "tag", t)); });
+        body.appendChild(tags);
+      }
+      a.append(date, body);
+      li.appendChild(a);
+      return li;
+    }
+
+    load("content/posts.json").then(function (text) {
+      var posts = JSON.parse(text)
+        .filter(function (p) { return p.category === category; })
+        .sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+
+      function draw() {
+        var tag = filter ? decodeURIComponent(location.hash.slice(1)) : "";
+        var shown = posts.filter(function (p) { return !tag || (p.tags || []).indexOf(tag) >= 0; });
+        if (filter) {
+          filter.querySelectorAll("a").forEach(function (a) {
+            if (a.hash === "#" + tag) a.setAttribute("aria-current", "true");
+            else a.removeAttribute("aria-current");
+          });
+        }
+        if (!shown.length) list.replaceChildren(el("li", "empty", "Nothing here yet."));
+        else list.replaceChildren.apply(list, shown.map(entry));
+      }
+
+      if (filter) {
+        window.addEventListener("hashchange", draw);
+        // clicking the active tag again clears the filter
+        filter.addEventListener("click", function (e) {
+          var a = e.target.closest("a");
+          if (!a || a.hash !== location.hash) return;
+          e.preventDefault();
+          history.pushState(null, "", location.pathname + location.search);
+          draw();
+        });
+        window.addEventListener("popstate", draw);
+      }
+      draw();
+    }).catch(function (err) { fail(list, err); });
+  }
+
+  tooltips();
+  enhance(document);
+  document.querySelectorAll(".tiles--full").forEach(shuffleTiles);
+  document.querySelectorAll(".tiles").forEach(fitTiles);
+  document.querySelectorAll("[data-tabs]").forEach(tabs);
   document.querySelectorAll("[data-about]").forEach(about);
   document.querySelectorAll("[data-include]").forEach(include);
   document.querySelectorAll("[data-courses]").forEach(courses);
+  document.querySelectorAll("[data-bookmarks]").forEach(bookmarks);
+  document.querySelectorAll("[data-microblog]").forEach(microblog);
+  document.querySelectorAll("[data-settings]").forEach(settings);
   document.querySelectorAll("[data-projects]").forEach(projects);
-  document.querySelectorAll("[data-tabs]").forEach(tabs);
-  document.querySelectorAll(".tiles").forEach(fitTiles);
   document.querySelectorAll("[data-listing]").forEach(listing);
   document.querySelectorAll("[data-markdown]").forEach(markdownPage);
 })();

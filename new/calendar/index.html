@@ -6,22 +6,16 @@
 <title>calendar</title>
 <meta name="description" content="How busy each day is, month by month.">
 <link rel="stylesheet" href="../assets/css/style.css">
+  <script src="../assets/js/prefs.js"></script>
 </head>
 <body>
 
 <div class="page">
-  <header class="site-top">
-    <nav class="tiles tiles--mini" aria-label="Sections">
-        <a class="tone-green" href="../about.html">about</a>
-        <a class="tone-white" href="../work.html">work</a>
-        <a class="tone-sky" href="../design-thoughts.html">design thoughts</a>
-        <a class="tone-magenta" href="../readings.html">readings</a>
-      </nav>
-  </header>
 <main>
   <header class="calendar-bar">
     <div>
-      <h1 class="page-title" aria-live="polite"><span id="mName"></span> <span id="mYear" class="text-dim"></span></h1>
+      <h1 class="page-title"><a class="home" href="../index.html">home</a><span class="home-sep"> /</span> calendar</h1>
+      <p class="calendar-month" aria-live="polite"><span id="mName"></span> <span id="mYear" class="text-dim"></span></p>
       <p id="stats" class="calendar-stats"></p>
     </div>
     <div class="calendar-controls" role="group" aria-label="Change month">
@@ -54,7 +48,6 @@
   <section id="detail" class="day-detail" aria-live="polite"></section>
   <p id="foot" class="calendar-foot"></p>
 </main>
-  <footer class="site-footer">malay dhamelia</footer>
 </div>
 
 <script>

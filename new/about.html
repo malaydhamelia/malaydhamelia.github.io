@@ -5,32 +5,46 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>about</title>
   <link rel="stylesheet" href="assets/css/style.css">
+  <script src="assets/js/prefs.js"></script>
 </head>
 <body>
   <div class="page">
-    <header class="site-top">
-      <nav class="tiles tiles--mini" aria-label="Sections">
-        <a class="tone-green" href="about.html" aria-current="page">about</a>
-        <a class="tone-white" href="work.html">work</a>
-        <a class="tone-sky" href="design-thoughts.html">design thoughts</a>
-        <a class="tone-magenta" href="readings.html">readings</a>
-      </nav>
-    </header>
     <main>
       <header class="page-head">
-        <h1 class="page-title">malay dhamelia</h1>
+        <h1 class="page-title"><a class="home" href="index.html">home</a><span class="home-sep"> /</span> about</h1>
       </header>
-      <div class="prose">
-        <!-- one of these files in content/about/ is shown at random -->
-        <div data-about="original,rulebook,manual,fable" aria-live="polite">
-          <p class="text-dim">Loading...</p>
+      <nav class="tabs tabs--flush" aria-label="About" data-tabs>
+        <a href="#about">about</a>
+        <a href="#about-website">about website</a>
+        <a href="#now">now</a>
+        <a href="#bookmarks">bookmarks</a>
+      </nav>
+
+      <section data-panel="about" aria-label="about" hidden>
+        <div class="prose">
+          <!-- one of these files in content/about/ is shown at random -->
+          <div data-about="original,rulebook,manual,fable" aria-live="polite">
+            <p class="text-dim">Loading...</p>
+          </div>
+          <p><button class="btn" type="button" data-know-more>know more</button></p>
+          <a class="elsewhere" data-elsewhere hidden></a>
+          <p>Email: <a href="mailto:malay.dhamelia@iitgn.ac.in">malay.dhamelia@iitgn.ac.in</a></p>
         </div>
-        <p><button class="btn" type="button" data-know-more>know more</button></p>
-        <a class="elsewhere" data-elsewhere hidden></a>
-        <p>Email: <a href="mailto:malay.dhamelia@iitgn.ac.in">malay.dhamelia@iitgn.ac.in</a></p>
-      </div>
+      </section>
+
+      <section data-panel="about-website" aria-label="about website" hidden>
+        <div class="prose prose--lead" data-include="content/about/website.md"></div>
+        <div class="grid cols-2 settings" data-settings></div>
+      </section>
+
+      <section data-panel="now" aria-label="now" hidden>
+        <div class="prose" data-include="content/about/now.md"></div>
+      </section>
+
+      <section data-panel="bookmarks" aria-label="bookmarks" hidden>
+        <div class="details" data-bookmarks="content/about/bookmarks.md"></div>
+      </section>
     </main>
-    <footer class="site-footer">malay dhamelia</footer>
   </div>
   <script src="assets/js/marked.min.js"></script>
   <script src="assets/js/site.js"></script>

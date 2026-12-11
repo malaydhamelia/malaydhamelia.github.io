@@ -31,7 +31,7 @@
 <body>
 
 <h1>Site style guide</h1>
-<p>One stylesheet, <code>assets/css/style.css</code>, for every page. Black ground, white type, grey grid lines, a light blue accent. Headings and interface use JetBrains Mono; reading text uses Palatino. No static site generator: posts and projects are Markdown files rendered in the browser.</p>
+<p>One stylesheet, <code>assets/css/style.css</code>, for every page. Black ground (or parchment, in the optional light theme), white type, grey grid lines, a light blue accent. Headings and interface use JetBrains Mono; reading text uses Palatino. No static site generator: posts and projects are Markdown files rendered in the browser.</p>
 
 <h2>1. Quick start</h2>
 <h3>Preview on your computer</h3>
@@ -53,15 +53,30 @@
   "summary": "One or two lines for the listing.",
   "tags": ["paper", "hci"]
 }</code></pre>
-<p><code>category</code> is <code>design-thoughts</code> or <code>readings</code>. For a reading, add the tag <code>game</code>, <code>paper</code> or <code>book</code> so the filters find it. Dates are <code>YYYY-MM-DD</code>; newest shows first. Entries are separated by commas, with none after the last one. A stray comma stops every listing from loading.</p>
+<p><code>category</code> is <code>readings</code>. For a reading, add the tag <code>game</code>, <code>paper</code> or <code>book</code> so the filters find it. Dates are <code>YYYY-MM-DD</code>; newest shows first. Entries are separated by commas, with none after the last one. A stray comma stops every listing from loading.</p>
 <h3>Publish a project</h3>
 <ol>
   <li>Create <code>content/projects/my-project.md</code>.</li>
   <li>Add an entry to <code>content/projects.json</code> so it appears in the projects tab on the work page.</li>
 </ol>
 <pre><code>{ "slug": "my-project", "title": "My project", "year": "2027", "summary": "One line." }</code></pre>
+<h3>Add to the microblog (μ)</h3>
+<p>Everything is in <code>content/microblog.md</code>. Entries are separated by a line containing only <code>---</code>; the first one is shown first, so put new thoughts at the top. There are no dates or titles. Margin notes and tooltips work inside entries.</p>
+<pre><code>A new thought, as short as you like.
+
+---
+
+An older thought. Hover {this|a tooltip} for details.</code></pre>
+<h3>Tooltips</h3>
+<p>Two ways, both plain text only (no links or formatting inside the tip). In Markdown write <code>{word|explanation}</code>. In HTML add <code>data-tip="explanation"</code> to any element. Tips open on hover and keyboard focus, and on tap on touch screens; <code>Esc</code> closes them. A literal <code>{a|b}</code> inside a code span or code block stays as typed.</p>
 <h3>Edit the about page</h3>
-<p>The about texts are <code>original.md</code>, <code>rulebook.md</code>, <code>manual.md</code> and <code>fable.md</code> in <code>content/about/</code>. One is shown at random. To add another, create the file and add its name to <code>data-about="..."</code> in <code>about.html</code>. The email line is in <code>about.html</code>.</p>
+<p>The about page has four tabs: about, about website, now, bookmarks. <code>content/about/now.md</code> is plain Markdown. <code>content/about/website.md</code> is the colophon text; below it sits the font settings panel (next section). The about texts are <code>original.md</code>, <code>rulebook.md</code>, <code>manual.md</code> and <code>fable.md</code> in <code>content/about/</code>. One is shown at random. To add another, create the file and add its name to <code>data-about="..."</code> in <code>about.html</code>. The email line is in <code>about.html</code>.</p>
+<p>Bookmarks live in <code>content/about/bookmarks.md</code>. Each entry is a <code>###</code> heading with four parts separated by <code>|</code>, then a blurb. Clicking a row opens the blurb to the right, or under the row on screens 700px and narrower.</p>
+<pre><code>### who | what | when | where
+
+A short blurb about why it is worth a look.</code></pre>
+<h3>Visitor font settings</h3>
+<p>The about website tab lets visitors choose a theme (dark or light), heading font, reading font, reading size and line spacing. Choices are saved in the visitor's browser (the theme is stored as <code>theme</code> in the same <code>site-prefs</code> entry) and apply on every page; "reset" restores the defaults. Options come from <code>content/fonts.json</code>: <code>heading</code> and <code>reading</code> are lists of fonts (name, fallback stack, and a Google Fonts address for fonts that must be downloaded), <code>presets</code> are named combinations, and <code>size</code> and <code>leading</code> give the slider range. Only <code>https://fonts.googleapis.com/</code> addresses are loaded. The default reading size is 13.1 pt, with notes 1 pt smaller; the slider runs from 10.1 to 18.1 pt.</p>
 <h3>Edit the work page</h3>
 <p>The files in <code>content/work/</code> are plain Markdown: <code>preamble.md</code> (your broad interest areas), <code>teaching.md</code> (see below), <code>students-guided.md</code>, <code>research-group.md</code>, <code>publications.md</code> and <code>projects.md</code> (the text above the project list). Margin notes work in all of them except the course blurbs.</p>
 <p>In <code>teaching.md</code>, each semester has a <code>##</code> heading, each course a <code>###</code> heading, and the text below it is the blurb. Rows appear in the order written.</p>
@@ -74,18 +89,19 @@ About 300 words on the course.</code></pre>
 <h2>2. Files</h2>
 <table>
   <tr><th>File</th><th>What it is</th></tr>
-  <tr><td><code>index.html</code></td><td>Landing page: about, work, design thoughts, readings</td></tr>
+  <tr><td><code>index.html</code></td><td>Landing page: about, work, μ, readings, re-cut at random on every load</td></tr>
   <tr><td><code>readings.html</code></td><td>All readings, filtered by game, paper or book</td></tr>
-  <tr><td><code>design-thoughts.html</code></td><td>Design thoughts listing</td></tr>
-  <tr><td><code>about.html</code></td><td>Random about text, a &quot;know more&quot; button and a link to elsewhere</td></tr>
+  <tr><td><code>mu.html</code></td><td>Microblog, read from <code>content/microblog.md</code></td></tr>
+  <tr><td><code>about.html</code></td><td>Four tabs: about (random text, &quot;know more&quot;, link to elsewhere), about website (colophon and font settings), now, bookmarks</td></tr>
   <tr><td><code>work.html</code></td><td>Preamble and five tabs</td></tr>
   <tr><td><code>calendar/index.html</code></td><td>Public busy-ness calendar (not linked from the title grid)</td></tr>
   <tr><td><code>post.html</code></td><td>Template for every post</td></tr>
   <tr><td><code>project.html</code></td><td>Template for every project</td></tr>
   <tr><td><code>assets/css/style.css</code></td><td>All styling</td></tr>
-  <tr><td><code>assets/js/site.js</code></td><td>Title rectangles, listings, Markdown loading, notes</td></tr>
+  <tr><td><code>assets/js/site.js</code></td><td>Title rectangles, listings, Markdown loading, notes, tooltips, tabs, settings</td></tr>
+  <tr><td><code>assets/js/prefs.js</code></td><td>Applies the visitor's saved fonts before the page paints; loaded in every page head</td></tr>
   <tr><td><code>assets/js/marked.min.js</code></td><td>Markdown parser (marked 12.0.2, MIT)</td></tr>
-  <tr><td><code>content/</code></td><td>Your writing and <code>posts.json</code></td></tr>
+  <tr><td><code>content/</code></td><td>Your writing, <code>posts.json</code>, <code>microblog.md</code> and <code>fonts.json</code></td></tr>
   <tr><td><code>assets/fonts/</code></td><td>TeX Gyre Pagella, the stand-in where Palatino is missing</td></tr>
   <tr><td><code>serve.ps1</code></td><td>Local preview</td></tr>
   <tr><td><code>.nojekyll</code> (repository root)</td><td>Stops GitHub Pages converting <code>.md</code> files. Do not delete it.</td></tr>
@@ -134,33 +150,25 @@ tags: paper, hci
 
 &lt;body&gt;
   &lt;div class="page"&gt;
-    &lt;header class="site-top"&gt;
-      &lt;nav class="tiles tiles--mini" aria-label="Sections"&gt;
-        &lt;a class="tone-green" href="about.html" aria-current="page"&gt;about&lt;/a&gt;
-        &lt;a class="tone-white" href="work.html"&gt;work&lt;/a&gt;
-        ... design thoughts and readings
-      &lt;/nav&gt;
-    &lt;/header&gt;
     &lt;main&gt;
       &lt;header class="page-head"&gt;
-        &lt;h1 class="page-title"&gt;About&lt;/h1&gt;
+        &lt;h1 class="page-title"&gt;&lt;a class="home" href="index.html"&gt;home&lt;/a&gt;&lt;span class="home-sep"&gt; /&lt;/span&gt; about&lt;/h1&gt;
         &lt;p class="page-sub"&gt;One line.&lt;/p&gt;
       &lt;/header&gt;
       &lt;div class="prose"&gt; ... &lt;/div&gt;
     &lt;/main&gt;
-    &lt;footer class="site-footer"&gt;name&lt;/footer&gt;
   &lt;/div&gt;
   &lt;script src="assets/js/site.js"&gt;&lt;/script&gt;
 &lt;/body&gt;</code></pre>
-<p>The navigation is written into each HTML file, so to add or rename a section, update all of them. The small grid sits at the top left and scrolls away with the page. There is no home link.</p>
+<p>On section pages (about, work, μ, readings, calendar) the page title itself is the navigation: it reads <code>home / about</code>, where "home /" is dim grey and links to the landing page. A post or project keeps its own title and has a small <code>home / readings</code> (or <code>home / work</code>) line above it, in <code>&lt;header class="site-top"&gt;&lt;nav class="crumb"&gt;</code>; the section name links to its listing. Both follow the visitor's heading font. Add <code>aria-label</code> where the visible word (such as μ) differs from the accessible name.</p>
 
 <h3>Landing page</h3>
-<figure><img src="img/landing.png" alt="Four titles filling the screen"><figcaption>Two by two at every width.</figcaption></figure>
+<figure><img src="img/landing.png" alt="Four titles filling the screen"><figcaption>Cut differently on every load; this is one possible result.</figcaption></figure>
 <pre><code>&lt;nav class="tiles tiles--full" aria-label="Sections"&gt;
-  &lt;a class="tone-sky" href="design-thoughts.html"&gt;design thoughts&lt;/a&gt;
+  &lt;a class="tone-sky" href="mu.html" data-label="microblog"&gt;μ&lt;/a&gt;
   ...
 &lt;/nav&gt;</code></pre>
-<p><code>site.js</code> puts each word on its own line and stretches it to fill the rectangle. JetBrains Mono varies only in weight, so short words look tall and narrow.</p>
+<p>On every load <code>site.js</code> cuts the screen into one rectangle per title at random positions and proportions, shuffles which title goes where, and stretches each word to fill its rectangle. No rectangle is narrower than about a fifth of the screen. JetBrains Mono varies only in weight, so short words look tall and narrow. Inner pages carry <code>home /</code> in their title instead.</p>
 
 <h3>Readings</h3>
 <figure><img src="img/listing.png" alt="Readings with filter tags"><figcaption>Everything shows by default. One tag filters at a time; click it again to clear. Direct address: readings.html#game.</figcaption></figure>
@@ -179,6 +187,7 @@ tags: paper, hci
 &lt;/section&gt;</code></pre>
 <p>To add a tab, add a link, a matching <code>data-panel</code> section and a Markdown file. The projects tab uses <code>&lt;ul class="listing" data-projects&gt;</code>.</p>
 <h3>About</h3>
+<p>Tabs: <code>#about</code>, <code>#about-website</code>, <code>#now</code>, <code>#bookmarks</code>, built with the same <code>data-tabs</code> and <code>data-panel</code> pattern as the work page. Bookmarks use <code>&lt;div class="details" data-bookmarks="content/about/bookmarks.md"&gt;</code>, the font panel uses <code>&lt;div class="grid cols-2 settings" data-settings&gt;</code>, and now and the colophon use <code>data-include</code>.</p>
 <figure><img src="img/about.png" alt="About page"><figcaption>&quot;know more&quot; changes the text and the suggested link, never repeating the one showing.</figcaption></figure>
 <pre><code>&lt;div data-about="original,rulebook,manual,fable"&gt;&lt;/div&gt;
 &lt;button class="btn" type="button" data-know-more&gt;know more&lt;/button&gt;
@@ -187,10 +196,13 @@ tags: paper, hci
 
 <h3>Teaching table</h3>
 <figure><img src="img/teaching.png" alt="Course table with blurb"><figcaption>The blurb opens to the right, or under the row on screens 700px and narrower.</figcaption></figure>
-<pre><code>&lt;div class="courses" data-courses="content/work/teaching.md"&gt;&lt;/div&gt;
+<pre><code>&lt;div class="details" data-courses="content/work/teaching.md"&gt;&lt;/div&gt;
 &lt;script src="assets/js/marked.min.js"&gt;&lt;/script&gt;
 &lt;script src="assets/js/site.js"&gt;&lt;/script&gt;</code></pre>
-<p>A new listing category needs a copy of <code>design-thoughts.html</code> with a different <code>data-listing</code>, and the same word as <code>category</code> in posts.</p>
+<p>A new listing category needs a copy of <code>readings.html</code> with a different <code>data-listing</code>, and the same word as <code>category</code> in posts.</p>
+<h3>Microblog</h3>
+<pre><code>&lt;h1 class="page-title" aria-label="microblog"&gt;μ&lt;/h1&gt;
+&lt;ul class="thoughts" data-microblog="content/microblog.md"&gt;&lt;/ul&gt;</code></pre>
 <h3>Blog post</h3>
 <figure><img src="img/post.png" alt="Blog post with margin notes"></figure>
 <pre><code>&lt;div class="prose" data-markdown="content/posts"&gt;&lt;/div&gt;
@@ -217,11 +229,11 @@ tags: paper, hci
 <h3>Grid and layout</h3>
 <table>
   <tr><th>Class</th><th>Use</th></tr>
-  <tr><td><code>.page</code></td><td>Centred frame with side rules</td></tr>
-  <tr><td><code>.site-top</code>, <code>.site-footer</code></td><td>Holder for the small grid; footer</td></tr>
-  <tr><td><code>.tiles .tiles--full .tiles--mini</code></td><td>Title rectangles. Mark the current one with <code>aria-current="page"</code>.</td></tr>
+  <tr><td><code>.page</code></td><td>Centred frame (no side rules)</td></tr>
+  <tr><td><code>.site-top .crumb</code></td><td>Small <code>home / section</code> line above post and project titles; <code>.page-title .home</code> is the link inside section titles</td></tr>
+  <tr><td><code>.tiles .tiles--full</code></td><td>Landing page title rectangles.</td></tr>
   <tr><td><code>.tabs .tabs--filter .prose--lead</code></td><td>Tab or filter row; a short text block that does not stretch</td></tr>
-  <tr><td><code>.grid</code></td><td>Grid with grey lines around cells</td></tr>
+  <tr><td><code>.grid</code></td><td>Grid with grey horizontal lines between rows (no vertical dividers)</td></tr>
   <tr><td><code>.cols-2 .cols-3 .cols-4 .cols-6</code></td><td>Column count; reduces on narrow screens</td></tr>
   <tr><td><code>.span-2 .span-3 .span-all</code></td><td>Make a cell wider</td></tr>
   <tr><td><code>.cell .cell--tight</code></td><td>Cell padding. <code>a.cell</code> becomes a clickable block.</td></tr>
@@ -241,7 +253,10 @@ tags: paper, hci
   <tr><td><code>.listing .entry .entry-date .entry-body .entry-title .entry-summary .empty</code></td><td>Post rows, built by <code>site.js</code></td></tr>
   <tr><td><code>.prose</code></td><td>Serif reading column with margin</td></tr>
   <tr><td><code>.sidenote .marginnote .note-ref .note-back .endnotes</code></td><td>Notes, built from Markdown. A <code>.marginnote</code> written by hand in HTML stays in the text on narrow screens.</td></tr>
-  <tr><td><code>.courses .course-table .course-semester .course-name .course-blurb .course-when</code></td><td>Teaching table, built by <code>site.js</code></td></tr>
+  <tr><td><code>.details .detail-table .detail-lead .detail-name .detail-blurb .detail-when</code></td><td>Teaching and bookmarks tables with their blurb panel, built by <code>site.js</code></td></tr>
+  <tr><td><code>.thoughts .thought</code></td><td>Microblog entries</td></tr>
+  <tr><td><code>[data-tip]</code>, <code>.tooltip</code></td><td>Tooltip trigger (dotted underline) and floating box</td></tr>
+  <tr><td><code>.settings</code></td><td>Font settings form</td></tr>
   <tr><td><code>.elsewhere .elsewhere-kind .elsewhere-title</code></td><td>Suggested link in a box</td></tr>
   <tr><td><code>.fullwidth</code></td><td>Span text and margin</td></tr>
   <tr><td><code>.spec</code>, <code>.hero</code></td><td>Project fact strip and lead image</td></tr>
@@ -256,7 +271,7 @@ tags: paper, hci
 <p>Inner pages use light blue. The title rectangles each carry their own tone.</p>
 <table>
   <tr><th>Colour class</th><th>Value and current use</th></tr>
-  <tr><td><span class="sw" style="background:#9cc9ec"></span><code>.tone-sky</code></td><td>#9cc9ec - accent on inner pages, design thoughts</td></tr>
+  <tr><td><span class="sw" style="background:#9cc9ec"></span><code>.tone-sky</code></td><td>#9cc9ec - accent on inner pages, μ</td></tr>
   <tr><td><span class="sw" style="background:#98bf83"></span><code>.tone-green</code></td><td>#98bf83 - about</td></tr>
   <tr><td><span class="sw" style="background:#f2f2f2"></span><code>.tone-white</code></td><td>#f2f2f2 - work</td></tr>
   <tr><td><span class="sw" style="background:#b494b8"></span><code>.tone-magenta</code></td><td>#b494b8 - readings</td></tr>
@@ -270,9 +285,24 @@ tags: paper, hci
   <tr><td><code>--accent</code></td><td>Links, markers, hovers</td></tr>
   <tr><td><code>--font</code></td><td>JetBrains Mono: headings, navigation, dates, tags, buttons, code</td></tr>
   <tr><td><code>--font-serif</code></td><td>Palatino Linotype or Palatino, else the bundled TeX Gyre Pagella: paragraphs, lists, quotes, tables, notes, summaries</td></tr>
-  <tr><td><code>--text-read</code>, <code>--text-note</code></td><td>Size of reading text and notes</td></tr>
+  <tr><td><code>--text-read</code>, <code>--text-note</code>, <code>--read-leading</code></td><td>Reading size (default 13.1 pt), note size (1 pt smaller) and reading line spacing. Visitor settings override these.</td></tr>
+  <tr><td><code>--font-code</code></td><td>Font for code blocks</td></tr>
   <tr><td><code>--page-max</code></td><td>Page width, 66rem</td></tr>
 </table>
+<h3>Light theme</h3>
+<figure><img src="img/light.png" alt="Post page in the light theme"><figcaption>Chosen by the visitor under about &gt; about website &gt; theme. Dark is the default.</figcaption></figure>
+<p>Light mode sets <code>data-theme="light"</code> on the <code>&lt;html&gt;</code> element, which swaps the colour variables in <code>:root[data-theme="light"]</code> in <code>style.css</code>. Edit that block to change the light palette; every page follows. Use variables, never fixed colours, in new CSS so both themes work.</p>
+<table>
+  <tr><th>Variable</th><th>Dark</th><th>Light</th></tr>
+  <tr><td><code>--bg</code></td><td>#000000</td><td>#f3ead6 (parchment)</td></tr>
+  <tr><td><code>--fg</code>, <code>--fg-dim</code></td><td>#f2f2f2, #a6a6a6</td><td>#1c1b18, #5d584b</td></tr>
+  <tr><td><code>--line</code></td><td>#8a8a8a</td><td>#8a8a8a</td></tr>
+  <tr><td><code>--sky</code> (accent)</td><td>#9cc9ec</td><td>#1f6c9f</td></tr>
+  <tr><td><code>--green</code>, <code>--magenta</code></td><td>#98bf83, #b494b8</td><td>#4a7a30, #7d4f85</td></tr>
+  <tr><td><code>--cyan</code>, <code>--red</code></td><td>#82bab2, #cc7f78</td><td>#2f7f74, #a8453d</td></tr>
+  <tr><td><code>--heat-1</code> to <code>--heat-4</code></td><td>dark blue ramp</td><td>parchment to blue ramp</td></tr>
+</table>
+
 <h2>7. Limits and troubleshooting</h2>
 <table>
   <tr><th>Symptom or limit</th><th>Cause and fix</th></tr>
@@ -281,6 +311,7 @@ tags: paper, hci
   <tr><td>Listing shows a JSON error</td><td>Check commas and quotes in <code>posts.json</code> or <code>projects.json</code>.</td></tr>
   <tr><td>Post is missing from a listing</td><td>No entry in <code>posts.json</code>, or a misspelt <code>category</code>.</td></tr>
   <tr><td>Link previews and search results show a generic title</td><td>Text is added by JavaScript after the page loads. This is the cost of having no build step.</td></tr>
+  <tr><td>Font settings do nothing or revert</td><td>The browser blocks local storage, or a font address in <code>fonts.json</code> is not on <code>fonts.googleapis.com</code>.</td></tr>
   <tr><td>Raw HTML in Markdown runs as written</td><td>Only publish Markdown you wrote or have read.</td></tr>
 </table>
 
