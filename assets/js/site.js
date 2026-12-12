@@ -526,7 +526,7 @@
           rows.push(current);
         } else if (current) current.body.push(line);
       });
-      detailTable(root, ["who / what / when / where"], rows, "Select a bookmark.");
+      detailTable(root, ["link"], rows, "Select a bookmark.");
     }).catch(function (err) { fail(root, err); });
   }
 
