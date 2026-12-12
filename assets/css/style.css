@@ -207,6 +207,10 @@ a.cell:hover * { color: inherit; }
   height: 100dvh;
   padding: var(--rule);
 }
+/* Phones: the landing tiles stack in one column, equal height, no shuffle. */
+@media (max-width: 640px) {
+  .tiles--full { grid-template-columns: minmax(0, 1fr); }
+}
 /* site.js cuts the screen differently on every load, then adds is-shuffled.
    Single lines (top and left edges of each tile, plus the frame) keep every line one pixel. */
 .tiles--full.is-shuffled {

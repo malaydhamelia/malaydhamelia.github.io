@@ -780,7 +780,17 @@
 
   tooltips();
   enhance(document);
-  document.querySelectorAll(".tiles--full").forEach(shuffleTiles);
+  // phones get one column (see style.css); wider screens get the random cut
+  var phone = window.matchMedia("(max-width: 640px)");
+  document.querySelectorAll(".tiles--full").forEach(function (nav) {
+    function layout() {
+      if (!phone.matches) { shuffleTiles(nav); return; }
+      nav.classList.remove("is-shuffled");
+      nav.querySelectorAll("a").forEach(function (a) { a.removeAttribute("style"); });
+    }
+    phone.addEventListener("change", layout);
+    layout();
+  });
   document.querySelectorAll(".tiles").forEach(fitTiles);
   document.querySelectorAll("[data-tabs]").forEach(tabs);
   document.querySelectorAll("[data-about]").forEach(about);
