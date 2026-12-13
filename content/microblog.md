@@ -1,11 +1,17 @@
-<!-- One thought per block, newest first. Separate thoughts with a line holding only three dashes. -->
+<!-- One thought per block, newest first. Separate thoughts with a line holding only three dashes. Put the date (YYYY-MM-DD) on the first line of each. -->
+
+2026-12-13
 
 A third sample thought. The name of this page is the Greek letter {mu|The Greek letter mu, here standing for micro.}, and these sample entries are placeholders.
 
 ---
 
-A second sample thought. Links, *emphasis* and images work here too.
+2026-12-13
+
+[Mihir](learningwala.in) 
 
 ---
 
-A first sample thought. Write a few lines and stop.
+2026-12-10
+
+Made this microblog to take and share smaller, worthy thoughts. 

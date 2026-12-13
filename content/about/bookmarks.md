@@ -1,6 +1,10 @@
 <!-- One block per bookmark:
      ### url     then a note on why you saved it, in Markdown. -->
 
+### boardgamegeek.com
+
+A long-running blog on game design that I read for design thinking about games. [BGG](https://boardgamegeek.com/).
+
 ### lostgarden.com
 
 A long-running blog on game design that I read for design thinking about games. [Lost Garden](http://www.lostgarden.com/).

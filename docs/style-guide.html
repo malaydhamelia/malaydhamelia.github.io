@@ -31,7 +31,7 @@
 <body>
 
 <h1>Site style guide</h1>
-<p>One stylesheet, <code>assets/css/style.css</code>, for every page. Black ground (or parchment, in the optional light theme), white type, grey grid lines, a light blue accent. Headings and interface use JetBrains Mono; reading text uses Palatino. No static site generator: posts and projects are Markdown files rendered in the browser.</p>
+<p>One stylesheet, <code>assets/css/style.css</code>, for every page. Black ground (or parchment, in the optional light theme), white type, grey grid lines, a light blue accent. Headings, interface and code use IBM Plex Mono; reading text uses Palatino. No static site generator: posts and projects are Markdown files rendered in the browser.</p>
 
 <h2>1. Quick start</h2>
 <h3>Preview on your computer</h3>
@@ -61,7 +61,7 @@
 </ol>
 <pre><code>{ "slug": "my-project", "title": "My project", "year": "2027", "summary": "One line." }</code></pre>
 <h3>Add to the microblog (μ)</h3>
-<p>Everything is in <code>content/microblog.md</code>. Entries are separated by a line containing only <code>---</code>; the first one is shown first, so put new thoughts at the top. There are no dates or titles. Margin notes and tooltips work inside entries.</p>
+<p>Everything is in <code>content/microblog.md</code>. Entries are separated by a line containing only <code>---</code>; the first one is shown first, so put new thoughts at the top. Put the date as <code>YYYY-MM-DD</code> on the first line of an entry to show it. There are no titles. Margin notes and tooltips work inside entries.</p>
 <pre><code>A new thought, as short as you like.
 
 ---
@@ -78,7 +78,7 @@ A short blurb about why it is worth a look.</code></pre>
 <h3>Visitor font settings</h3>
 <p>The about website tab lets visitors choose a theme (dark or light), heading font, reading font, reading size and line spacing. Choices are saved in the visitor's browser (the theme is stored as <code>theme</code> in the same <code>site-prefs</code> entry) and apply on every page; "reset" restores the defaults. Options come from <code>content/fonts.json</code>: <code>heading</code> and <code>reading</code> are lists of fonts (name, fallback stack, and a Google Fonts address for fonts that must be downloaded), <code>presets</code> are named combinations, and <code>size</code> and <code>leading</code> give the slider range. Only <code>https://fonts.googleapis.com/</code> addresses are loaded. The default reading size is 13.1 pt, with notes 1 pt smaller; the slider runs from 10.1 to 18.1 pt.</p>
 <h3>Edit the work page</h3>
-<p>The files in <code>content/work/</code> are plain Markdown: <code>preamble.md</code> (your broad interest areas), <code>teaching.md</code> (see below), <code>students-guided.md</code>, <code>research-group.md</code>, <code>publications.md</code> and <code>projects.md</code> (the text above the project list). Margin notes work in all of them except the course blurbs.</p>
+<p>The files in <code>content/work/</code> are plain Markdown: <code>preamble.md</code> (your broad interest areas), <code>teaching.md</code> (see below), <code>research-group.md</code>, <code>publications.md</code> and <code>projects.md</code> (the text above the project list). Margin notes work in all of them except the course blurbs.</p>
 <p>In <code>teaching.md</code>, each semester has a <code>##</code> heading, each course a <code>###</code> heading, and the text below it is the blurb. Rows appear in the order written.</p>
 <pre><code>## monsoon 2026
 
@@ -89,7 +89,7 @@ About 300 words on the course.</code></pre>
 <h2>2. Files</h2>
 <table>
   <tr><th>File</th><th>What it is</th></tr>
-  <tr><td><code>index.html</code></td><td>Landing page: about, work, μ, readings, re-cut at random on every load</td></tr>
+  <tr><td><code>index.html</code></td><td>Landing page: about, work, μ, readings, fixed tiles sized by word length</td></tr>
   <tr><td><code>readings.html</code></td><td>All readings, filtered by game, paper or book</td></tr>
   <tr><td><code>mu.html</code></td><td>Microblog, read from <code>content/microblog.md</code></td></tr>
   <tr><td><code>about.html</code></td><td>Four tabs: about (random text, &quot;know more&quot;, link to elsewhere), about website (colophon and font settings), now, bookmarks</td></tr>
@@ -168,7 +168,7 @@ tags: paper, hci
   &lt;a class="tone-sky" href="mu.html" data-label="microblog"&gt;μ&lt;/a&gt;
   ...
 &lt;/nav&gt;</code></pre>
-<p>On every load <code>site.js</code> cuts the screen into one rectangle per title at random positions and proportions, shuffles which title goes where, and stretches each word to fill its rectangle. No rectangle is narrower than about a fifth of the screen. JetBrains Mono varies only in weight, so short words look tall and narrow. Inner pages carry <code>home /</code> in their title instead.</p>
+<p>On wide screens the landing tiles sit in two rows of nine columns, each as wide as its word is long: about (5) and work (4), then &mu; (1) and readings (8). On phones (640px and narrower) they stack in one column of equal tiles. Each word is stretched to fill its rectangle. Inner pages carry <code>home /</code> in their title instead. The column spans are in <code>assets/css/style.css</code>; change them if a title changes.</p>
 
 <h3>Readings</h3>
 <figure><img src="img/listing.png" alt="Readings with filter tags"><figcaption>Everything shows by default. One tag filters at a time; click it again to clear. Direct address: readings.html#game.</figcaption></figure>
@@ -192,7 +192,7 @@ tags: paper, hci
 <pre><code>&lt;div data-about="original,rulebook,manual,fable"&gt;&lt;/div&gt;
 &lt;button class="btn" type="button" data-know-more&gt;know more&lt;/button&gt;
 &lt;a class="elsewhere" data-elsewhere hidden&gt;&lt;/a&gt;</code></pre>
-<p>The suggested link is a project, a reading, or a work tab (teaching, students guided, research group, publications).</p>
+<p>The suggested link is a project, a reading, or a work tab (teaching, research group, publications).</p>
 
 <h3>Teaching table</h3>
 <figure><img src="img/teaching.png" alt="Course table with blurb"><figcaption>The blurb opens to the right, or under the row on screens 700px and narrower.</figcaption></figure>
@@ -244,7 +244,7 @@ tags: paper, hci
   <tr><td><code>.page-head .page-title .page-sub .page-date</code></td><td>Title block</td></tr>
   <tr><td><code>.btn</code></td><td>Square button or button-like link</td></tr>
   <tr><td><code>.tags</code>, <code>.tag</code></td><td>Small outlined labels</td></tr>
-  <tr><td><code>.text-dim .text-accent .mono</code></td><td>Grey text, accent text, JetBrains Mono</td></tr>
+  <tr><td><code>.text-dim .text-accent .mono</code></td><td>Grey text, accent text, the heading font</td></tr>
   <tr><td><code>.visually-hidden</code></td><td>Hidden on screen, read by screen readers</td></tr>
 </table>
 <h3>Listing, article, project, calendar</h3>
@@ -283,7 +283,7 @@ tags: paper, hci
   <tr><td><code>--bg</code>, <code>--fg</code>, <code>--fg-dim</code></td><td>Background, text, secondary text</td></tr>
   <tr><td><code>--line</code></td><td>Grid lines, #8a8a8a</td></tr>
   <tr><td><code>--accent</code></td><td>Links, markers, hovers</td></tr>
-  <tr><td><code>--font</code></td><td>JetBrains Mono: headings, navigation, dates, tags, buttons, code</td></tr>
+  <tr><td><code>--font</code></td><td>IBM Plex Mono: headings, navigation, dates, tags, buttons</td></tr>
   <tr><td><code>--font-serif</code></td><td>Palatino Linotype or Palatino, else the bundled TeX Gyre Pagella: paragraphs, lists, quotes, tables, notes, summaries</td></tr>
   <tr><td><code>--text-read</code>, <code>--text-note</code>, <code>--read-leading</code></td><td>Reading size (default 13.1 pt), note size (1 pt smaller) and reading line spacing. Visitor settings override these.</td></tr>
   <tr><td><code>--font-code</code></td><td>Font for code blocks</td></tr>

@@ -1,6 +1,5 @@
 /* Site behaviour. No build step: everything happens in the browser.
    - .tiles                  section titles stretched to fill their rectangles
-   - .tiles--full            landing page: rectangles are cut differently on every load
    - [data-tip="text"]       tooltip on any element (Markdown: {word|text})
    - [data-tabs]             tab links that show the matching [data-panel]
    - [data-include="f.md"]   renders one Markdown file inside an ordinary page
@@ -96,52 +95,6 @@
   function refitAll() { refitters.forEach(function (run) { run(); }); }
   document.addEventListener("prefs-changed", refitAll);
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", refitAll);
-
-  // Landing page: cut the screen into one rectangle per title, differently each load.
-  function shuffleTiles(nav) {
-    var tiles = Array.prototype.slice.call(nav.querySelectorAll("a"));
-    var W = nav.clientWidth || window.innerWidth, H = nav.clientHeight || window.innerHeight;
-    function rand(a, b) { return a + Math.random() * (b - a); }
-    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-    function mix(a) {
-      for (var i = a.length - 1; i > 0; i--) {
-        var j = Math.floor(Math.random() * (i + 1));
-        var t = a[i]; a[i] = a[j]; a[j] = t;
-      }
-      return a;
-    }
-    function split(items, x, y, w, h, out) {
-      if (items.length === 1) { out.push({ a: items[0], x: x, y: y, w: w, h: h }); return; }
-      var k = 1 + Math.floor(Math.random() * (items.length - 1));
-      var ratio = clamp(k / items.length + rand(-0.15, 0.15), 0.25, 0.75);
-      var first = items.slice(0, k), second = items.slice(k);
-      if (w * rand(0.6, 1.4) > h) {   // usually cut across the longer side
-        split(first, x, y, w * ratio, h, out);
-        split(second, x + w * ratio, y, w * (1 - ratio), h, out);
-      } else {
-        split(first, x, y, w, h * ratio, out);
-        split(second, x, y + h * ratio, w, h * (1 - ratio), out);
-      }
-    }
-
-    var out;
-    for (var tries = 0; tries < 80; tries++) {
-      out = [];
-      split(mix(tiles.slice()), 0, 0, W, H, out);
-      // no slivers: every word keeps a readable size
-      if (out.every(function (r) { return r.w >= W * 0.22 && r.h >= H * 0.2 && r.w / r.h < 4.5 && r.h / r.w < 4.5; })) break;
-    }
-    out.sort(function (p, q) { return (Math.round(p.y / H * 10) - Math.round(q.y / H * 10)) || (p.x - q.x); });
-    out.forEach(function (r) {
-      var s = r.a.style;
-      s.left = (r.x / W * 100).toFixed(4) + "%";
-      s.top = (r.y / H * 100).toFixed(4) + "%";
-      s.width = (r.w / W * 100).toFixed(4) + "%";
-      s.height = (r.h / H * 100).toFixed(4) + "%";
-      nav.appendChild(r.a);   // tab order follows what you see
-    });
-    nav.classList.add("is-shuffled");
-  }
 
   /* ---------- tooltips ---------- */
   function tooltips() {
@@ -418,7 +371,14 @@
       }
       list.replaceChildren.apply(list, items.map(function (text) {
         var li = el("li", "thought");
-        li.innerHTML = parseMarkdown(text);
+        // a first line such as 2026-12-13 is the date of the thought
+        var dated = text.match(/^(\d{4}-\d{2}-\d{2})[ \t]*(\r?\n|$)/);
+        li.innerHTML = parseMarkdown(dated ? text.slice(dated[0].length) : text);
+        if (dated) {
+          var date = el("time", "thought-date", dated[1]);
+          date.dateTime = dated[1];
+          li.prepend(date);
+        }
         return li;
       }));
       enhance(list);
@@ -708,7 +668,7 @@
         return { kind: "reading", title: p.title, href: "post.html?p=" + encodeURIComponent(p.slug) };
       })
     ]).then(function (found) {
-      found.push(["teaching", "students guided", "research group", "publications"].map(function (t) {
+      found.push(["teaching", "research group", "publications"].map(function (t) {
         return { kind: "work", title: t, href: "work.html#" + t.replace(/ /g, "-") };
       }));
       groups = found.filter(function (g) { return g.length; });
@@ -778,19 +738,19 @@
     }).catch(function (err) { fail(list, err); });
   }
 
+  // links that leave the site, and links inside written content, open in a new tab.
+  // Decided at click time, so it also covers text loaded from .md files.
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest("a[href]");
+    if (!a || a.getAttribute("href").charAt(0) === "#" || !/^https?:$/.test(a.protocol)) return;
+    if (a.origin !== location.origin || a.closest(".prose, .detail-blurb, .thought, .elsewhere")) {
+      a.target = "_blank";
+      a.rel = "noopener";
+    }
+  }, true);
+
   tooltips();
   enhance(document);
-  // phones get one column (see style.css); wider screens get the random cut
-  var phone = window.matchMedia("(max-width: 640px)");
-  document.querySelectorAll(".tiles--full").forEach(function (nav) {
-    function layout() {
-      if (!phone.matches) { shuffleTiles(nav); return; }
-      nav.classList.remove("is-shuffled");
-      nav.querySelectorAll("a").forEach(function (a) { a.removeAttribute("style"); });
-    }
-    phone.addEventListener("change", layout);
-    layout();
-  });
   document.querySelectorAll(".tiles").forEach(fitTiles);
   document.querySelectorAll("[data-tabs]").forEach(tabs);
   document.querySelectorAll("[data-about]").forEach(about);

@@ -1,7 +1,3 @@
-**Players:** one faculty member in Design at IIT Gandhinagar.
+He wonders if a park bench feels sad and lonely; if the DMart bar code scanner dreams about the scanned items. He thinks street lamps shine bright the passerbys can ignore them. Similarly, he worries if his hostel room remembers of him and his joy while doing PhD: the conversations he had with his friends, family, and teachers, when he got really excited for new thoughts that blessed him with fundamental ideas. Approximately a hundred and thirty google calendar events ago, he came across _The book of Imaginary Beings_ by Jorge Luis Borges and he tries to read it everyday. It helped him play as a designer and design researcher. He thinks that play is one the most necessary skill a designer should have: playing with concepts, with frames, with metaphors, with meanings, and with relations.
 
-**Setup:** begin with a degree in electrical engineering. Add a master's in interaction design from IDC, IIT Bombay.
-
-**Turns:** on each turn, play one of game design, game studies, interaction design, design research or technology studies. Playing two at once is encouraged.
-
-**Winning condition:** work out why abstract strategy games are fun. Do not flip the table.
+He really enjoys IIT Gandhinagar: people are kind, plants grow without any fear, and birds fly in ways they want to. He works there in the Department of Design as an Assistant Professor. He works on aesthetics of technology with Bishal, on AI and education with Devesh, and several other projects with MDes and MA students. 
