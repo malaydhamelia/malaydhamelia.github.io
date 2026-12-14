@@ -304,7 +304,15 @@
     }
     var url = dir + "/" + slug + ".md";
 
-    load(url).then(function (src) {
+    // an unpublished project stays hidden even from someone who has its address
+    var allowed = dir !== "content/projects" ? Promise.resolve() :
+      load("content/projects.json").then(function (text) {
+        if (JSON.parse(text).some(function (p) { return p.slug === slug && !published(p); })) {
+          throw new Error("this project is not published");
+        }
+      });
+
+    allowed.then(function () { return load(url); }).then(function (src) {
       var doc = frontMatter(src);
       var meta = doc.meta;
       target.innerHTML = render(doc.body);
@@ -615,9 +623,13 @@
   }
 
   /* ---------- project list ---------- */
+  // "published": false in content/projects.json hides a project
+  function published(p) { return p.published !== false; }
+
   function projects(list) {
     load("content/projects.json").then(function (text) {
-      var items = JSON.parse(text).sort(function (a, b) { return String(b.year).localeCompare(String(a.year)); });
+      var items = JSON.parse(text).filter(published)
+        .sort(function (a, b) { return String(b.year).localeCompare(String(a.year)); });
       if (!items.length) {
         list.replaceChildren(el("li", "empty", "Nothing here yet."));
         return;
@@ -687,7 +699,7 @@
     }
 
     Promise.all([
-      list("content/projects.json", function () { return true; }, function (p) {
+      list("content/projects.json", published, function (p) {
         return { kind: "project", title: p.title, href: "project.html?p=" + encodeURIComponent(p.slug) };
       }),
       list("content/posts.json", function (p) { return p.category === "readings"; }, function (p) {

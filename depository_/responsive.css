@@ -1,0 +1,116 @@
+/* Screen-size rules for attention.html.
+   1350px and wider : the original collage, untouched.
+   801px to 1349px  : the same collage, scaled to fit (class "fit", set by the page script).
+   800px and narrower: the pieces stacked in one column, in the order they appear on the desktop. */
+
+/* ---------- scaled collage ---------- */
+body.fit { margin: 0; overflow-x: hidden; }
+body.fit #stage { position: relative; width: 1350px; }
+body.fit #stage > .rectangle10 { height: 750px; }
+body.fit #stage > .six { top: 2930px; z-index: 1; }
+
+/* ---------- pop-up ---------- */
+@media (max-width: 950px), (max-height: 650px) {
+    .alert {
+        top: 4%;
+        left: 4%;
+        width: 92%;
+        height: auto;
+        max-height: 92%;
+        bottom: auto;
+        overflow-y: auto;
+    }
+    .message { padding: 0 24px; }
+    .message br:first-child, .message br:nth-child(2) { display: none; }
+    .message audio { max-width: 100%; }
+    .closebtn { margin: 10px 16px 0 0; font-size: 34px; }
+}
+
+/* ---------- single column ---------- */
+@media (max-width: 800px) {
+    body { margin: 0; overflow-x: hidden; }
+
+    #stage {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 32px;
+        padding: 24px 16px 48px;
+    }
+
+    /* every piece leaves its fixed position */
+    #stage > div {
+        position: static;
+        box-sizing: border-box;
+        width: 100%;
+        height: auto;
+        margin: 0;
+    }
+
+    /* gif frames: picture first, buttons in a row under it */
+    #stage > [id^="someid"] {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 4px 20px;
+        padding: 10px;
+    }
+    #stage [class^="rectabs"] { position: static; width: 100%; }
+    #stage [class^="button"] { position: static; order: 2; font-size: 26px; }
+    #stage > [id^="someid"] br { display: none; }
+    #stage .jsgif canvas, #stage img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        margin: 0 auto;
+    }
+    #stage .jsgif_toolbar { display: none; }
+    #stage .rectabs9a { order: 3; }
+
+    /* widest each frame gets, and its place in the column */
+    #stage > .rectangle      { max-width: 500px; order: 1; }
+    #stage > .rectangle2     { max-width: 489px; order: 2; }
+    #stage > .rectangle3     { max-width: 133px; order: 3; }
+    #stage > .rectangle4     { max-width: 89px;  order: 4; }
+    #stage > .rectangle5     { max-width: 220px; order: 5; }
+    #stage > .rectangleside  { max-width: 253px; order: 6; }
+    #stage > .one            { order: 7; }
+    #stage > .two            { order: 8; }
+    #stage > .rectangle6     { max-width: 522px; order: 9; }
+    #stage > .rectangle8     { max-width: 515px; order: 10; }
+    #stage > .three          { order: 11; }
+    #stage > .rectangle7     { max-width: 445px; order: 12; }
+    #stage > .four           { order: 13; }
+    #stage > .rectangle-yellow { max-width: 475px; order: 14; font-size: 24px; }
+    #stage > .rectangle9     { max-width: 720px; order: 15; }
+    #stage > .six            { order: 16; }
+
+    #stage > .one, #stage > .two, #stage > .three,
+    #stage > .four, #stage > .six, #stage > .seven {
+        text-align: center;
+        font-size: 24px;
+    }
+
+    /* fade into the fire */
+    #stage > #grad1 {
+        order: 17;
+        height: 180px;
+        width: calc(100% + 32px);
+        background-image: linear-gradient(rgba(0, 0, 0, 0), rgb(0, 0, 0));
+    }
+    #stage > .rectangle10 {
+        order: 18;
+        width: calc(100% + 32px);
+        aspect-ratio: 444 / 250;
+        margin-top: -32px;
+        padding: 0;
+        background-size: 100%;
+        background-color: #000000;
+    }
+    #stage > .rectangle10 > * { display: none; }
+
+    #stage > .seven   { order: 19; }
+    #stage > .audio   { display: none; }
+    #stage > .credits { order: 20; }
+    #stage > .credits-content { order: 21; column-count: 1; overflow-wrap: anywhere; }
+}

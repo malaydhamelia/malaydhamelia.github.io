@@ -1,8 +1,11 @@
 <!DOCTYPE html>
 <html>
     <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <link rel="stylesheet" type="text/css" href="./index.css">
         <link rel="stylesheet" type="text/css" href="./textcss.css">
+        <link rel="stylesheet" type="text/css" href="./responsive.css">
         <script type="text/javascript" src="./libgif.js"></script>
         <script type="text/javascript" src="./rubbable.js"></script>
         <style>
@@ -49,6 +52,7 @@
             </div>
         </div>
  
+        <div id="stage">
         <!-- First Gif -->
         <div id="someid" class="rectangle"> 
             <div class="rectabs">
@@ -408,5 +412,18 @@
             Translated into English by Dr. Vanamala Vishwanath<br></p>
             <br>
         </div>
+        </div><!-- /stage -->
+        <script>
+            // between 801px and 1349px, shrink the whole collage to fit the window
+            function fitCollage() {
+                var width = document.documentElement.clientWidth;
+                var fit = !window.matchMedia('(max-width: 800px)').matches && width < 1350;
+                document.body.classList.toggle('fit', fit);
+                document.getElementById('stage').style.zoom = fit ? width / 1350 : '';
+            }
+            window.addEventListener('resize', fitCollage);
+            window.addEventListener('load', fitCollage);
+            fitCollage();
+        </script>
     </body>
 </html>

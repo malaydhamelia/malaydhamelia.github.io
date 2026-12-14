@@ -1,20 +1,15 @@
 <!-- One thought per block, newest first. Separate thoughts with a line holding only three dashes. Put the date (YYYY-MM-DD) on the first line of each. -->
 
-2026-12-13
-
 ---
 2026-12-13
 
 How does one conceptualise Indian games? What makes a game Indian? 
+
 There are approaches to making games as J says which give rise to Euro aesthetics distinct from American games. 
 
----
-2026-12-13
+If gameplay (not the game) is a medium, then how does a gameplay become India? Perhaps where and how the games are played? 
 
-A: You're an imposter.
-
-B: {Haan bhai, gray banke rehna hain|Yes brother, one has to remain gray.}
-
+Of course, there is materiality in play which can be Indian. It is perhaps a good start, but maybe 
 ---
 2026-12-13
 
@@ -34,11 +29,6 @@ Maybe each move makes you feel like a new move; not a variant of how you thought
 
 The opposite of such games an entire genre of Euro games where thoughts are so streamlined around an optimisation, that they largely give similarish feel. Most Stonemaier games are like that, except [Between Two Cities](https://boardgamegeek.com/boardgame/168435/between-two-cities). [Lacerdas](https://boardgamegeek.com/boardgamedesigner/12396/vital-lacerda) share this quality, but theey have a nice twist in the game. In [Lisboa](https://boardgamegeek.com/boardgame/161533/lisboa), the city building pokes out the usual streamlined game; [Gallerist](https://boardgamegeek.com/boardgame/125153/the-gallerist) surprises by the tight semantic coupling with the theme. 
 
----
-
-2026-12-13
-
-[Mihir](https://learningwala.in): (early) Education
 
 ---
 
