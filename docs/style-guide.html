@@ -31,7 +31,7 @@
 <body>
 
 <h1>Site style guide</h1>
-<p>One stylesheet, <code>assets/css/style.css</code>, for every page. Black ground (or parchment, in the optional light theme), white type, grey grid lines, a light blue accent. Headings, interface and code use IBM Plex Mono; reading text uses Palatino. No static site generator: posts and projects are Markdown files rendered in the browser.</p>
+<p>One stylesheet, <code>assets/css/style.css</code>, for every page. Black ground (or parchment, in the optional light theme), white type, grey grid lines, a light blue accent. Headings, interface and code use IBM Plex Mono; reading text uses Source Serif 4. No static site generator: posts and projects are Markdown files rendered in the browser.</p>
 
 <h2>1. Quick start</h2>
 <h3>Preview on your computer</h3>
@@ -61,7 +61,7 @@
 </ol>
 <pre><code>{ "slug": "my-project", "title": "My project", "year": "2027", "summary": "One line." }</code></pre>
 <h3>Add to the microblog (μ)</h3>
-<p>Everything is in <code>content/microblog.md</code>. Entries are separated by a line containing only <code>---</code>; the first one is shown first, so put new thoughts at the top. Put the date as <code>YYYY-MM-DD</code> on the first line of an entry to show it. There are no titles. Margin notes and tooltips work inside entries.</p>
+<p>Everything is in <code>content/microblog.md</code>. Entries are separated by a line containing only <code>---</code>; the first one is shown first, so put new thoughts at the top. Put the date as <code>YYYY-MM-DD</code> on the first line of an entry to show it. A dated entry gets its own address, such as <code>mu.html#2026-12-13-1</code>; click the date to get it. Entries on the same day are numbered from the oldest (lowest in the file), so add new ones above. There are no titles. Margin notes and tooltips work inside entries.</p>
 <pre><code>A new thought, as short as you like.
 
 ---
@@ -102,7 +102,7 @@ About 300 words on the course.</code></pre>
   <tr><td><code>assets/js/prefs.js</code></td><td>Applies the visitor's saved fonts before the page paints; loaded in every page head</td></tr>
   <tr><td><code>assets/js/marked.min.js</code></td><td>Markdown parser (marked 12.0.2, MIT)</td></tr>
   <tr><td><code>content/</code></td><td>Your writing, <code>posts.json</code>, <code>microblog.md</code> and <code>fonts.json</code></td></tr>
-  <tr><td><code>assets/fonts/</code></td><td>TeX Gyre Pagella, the stand-in where Palatino is missing</td></tr>
+  <tr><td><code>assets/fonts/</code></td><td>TeX Gyre Pagella, the stand-in for the optional Palatino choice where it is missing</td></tr>
   <tr><td><code>serve.ps1</code></td><td>Local preview</td></tr>
   <tr><td><code>.nojekyll</code> (repository root)</td><td>Stops GitHub Pages converting <code>.md</code> files. Do not delete it.</td></tr>
 </table>
@@ -284,7 +284,7 @@ tags: paper, hci
   <tr><td><code>--line</code></td><td>Grid lines, #8a8a8a</td></tr>
   <tr><td><code>--accent</code></td><td>Links, markers, hovers</td></tr>
   <tr><td><code>--font</code></td><td>IBM Plex Mono: headings, navigation, dates, tags, buttons</td></tr>
-  <tr><td><code>--font-serif</code></td><td>Palatino Linotype or Palatino, else the bundled TeX Gyre Pagella: paragraphs, lists, quotes, tables, notes, summaries</td></tr>
+  <tr><td><code>--font-serif</code></td><td>Source Serif 4, else Georgia: paragraphs, lists, quotes, tables, notes, summaries</td></tr>
   <tr><td><code>--text-read</code>, <code>--text-note</code>, <code>--read-leading</code></td><td>Reading size (default 13.1 pt), note size (1 pt smaller) and reading line spacing. Visitor settings override these.</td></tr>
   <tr><td><code>--font-code</code></td><td>Font for code blocks</td></tr>
   <tr><td><code>--page-max</code></td><td>Page width, 66rem</td></tr>

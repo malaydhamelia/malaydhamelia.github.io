@@ -7,6 +7,7 @@
     { "name": "Space Grotesk", "stack": "\"Space Grotesk\", system-ui, sans-serif", "google": "Space+Grotesk:wght@400;500;700" }
   ],
   "reading": [
+    { "name": "Source Serif 4", "stack": "\"Source Serif 4\", Georgia, serif", "google": "" },
     { "name": "Palatino", "stack": "\"Palatino Linotype\", Palatino, \"Pagella\", Georgia, serif", "google": "" },
     { "name": "Literata", "stack": "\"Literata\", Georgia, serif", "google": "Literata:ital,wght@0,400;0,600;1,400" },
     { "name": "Lora", "stack": "\"Lora\", Georgia, serif", "google": "Lora:ital,wght@0,400;0,600;1,400" },
@@ -14,7 +15,7 @@
     { "name": "Georgia", "stack": "Georgia, serif", "google": "" }
   ],
   "presets": [
-    { "name": "default", "heading": "IBM Plex Mono", "reading": "Palatino", "size": 13.1, "leading": 1.65 },
+    { "name": "default", "heading": "IBM Plex Mono", "reading": "Source Serif 4", "size": 13.1, "leading": 1.65 },
     { "name": "journal", "heading": "IBM Plex Mono", "reading": "IBM Plex Serif", "size": 12.1, "leading": 1.7 },
     { "name": "paperback", "heading": "Space Mono", "reading": "Literata", "size": 13.1, "leading": 1.6 },
     { "name": "large print", "heading": "IBM Plex Mono", "reading": "Georgia", "size": 15.1, "leading": 1.8 }

@@ -369,20 +369,46 @@
         list.replaceChildren(el("li", "empty", "Nothing here yet."));
         return;
       }
-      list.replaceChildren.apply(list, items.map(function (text) {
+      // a first line such as 2026-12-13 is the date of the thought
+      var datePattern = /^(\d{4}-\d{2}-\d{2})[ \t]*(\r?\n|$)/;
+      // Each dated thought gets a permanent address: #2026-12-13-1, -2, ...
+      // Counted from the bottom of the file (oldest first), so adding a new
+      // thought at the top never changes the address of an earlier one.
+      var count = {};
+      var ids = items.slice().reverse().map(function (text) {
+        var d = text.match(datePattern);
+        if (!d) return "";
+        count[d[1]] = (count[d[1]] || 0) + 1;
+        return d[1] + "-" + count[d[1]];
+      }).reverse();
+      list.replaceChildren.apply(list, items.map(function (text, i) {
         var li = el("li", "thought");
-        // a first line such as 2026-12-13 is the date of the thought
-        var dated = text.match(/^(\d{4}-\d{2}-\d{2})[ \t]*(\r?\n|$)/);
+        var dated = text.match(datePattern);
         li.innerHTML = parseMarkdown(dated ? text.slice(dated[0].length) : text);
         if (dated) {
-          var date = el("time", "thought-date", dated[1]);
+          li.id = ids[i];
+          var link = el("a", "thought-date");
+          link.href = "#" + ids[i];
+          link.title = "Link to this thought";
+          var date = el("time", null, dated[1]);
           date.dateTime = dated[1];
-          li.prepend(date);
+          link.appendChild(date);
+          li.prepend(link);
         }
         return li;
       }));
       enhance(list);
       fixImages(list, url);
+      // the thoughts arrive after the page, so jump to the linked one by hand
+      function goToLinked() {
+        list.querySelectorAll(".is-linked").forEach(function (n) { n.classList.remove("is-linked"); });
+        var li = location.hash && document.getElementById(location.hash.slice(1));
+        if (!li || !list.contains(li)) return;
+        li.classList.add("is-linked");
+        li.scrollIntoView();
+      }
+      goToLinked();
+      window.addEventListener("hashchange", goToLinked);
     }).catch(function (err) { fail(list, err); });
   }
 

@@ -65,9 +65,9 @@ A catalogue of aesthetics and their traits. [Aesthetics Wiki](https://aesthetics
 
 The journal of design, economics and innovation. [She Ji](https://www.sciencedirect.com/journal/she-ji-the-journal-of-design-economics-and-innovation).
 
-### averypublicsociologist.blogspot.com
+<!-- ### averypublicsociologist.blogspot.com
 
-A sociology and politics blog. [A Very Public Sociologist](https://averypublicsociologist.blogspot.com/).
+A sociology and politics blog. [A Very Public Sociologist](https://averypublicsociologist.blogspot.com/). -->
 
 ### keyaar.in
 

@@ -1,1 +1,4 @@
-Specialisation is for insects
+Since that evening with Kondi over chai and Maska Bun, malay believes in {"Specialisation is for insects"|Robert Heinlein, Time Enough for Love}. Perhaps and that is why he has not given up on his cooking skills, yet; among several others like gardening and growing plants. If students ask him "how to manage so many learning of so many things and interests?", he usually responds that aesthetic of wonder and awe can bind them all together. But at the same time, he cautions them through another aphorism. 
+
+When Tuh said "the way you do one-thing is the way you do every-thing" in 2016, he started paying close attention to smallest actions, over-used words, and unconscious thoughts. Adding to that he really appreciates the measured life, work, and thoughts as taught by GD, Ath, Anij, and several people around him. 
+
