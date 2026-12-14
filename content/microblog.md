@@ -9,7 +9,9 @@ There are approaches to making games as J says which give rise to Euro aesthetic
 
 If gameplay (not the game) is a medium, then how does a gameplay become India? Perhaps where and how the games are played? 
 
-Of course, there is materiality in play which can be Indian. It is perhaps a good start, but maybe 
+Of course, there is materiality in play which can be Indian. It is perhaps a good start, maybe Indian mechanics need to be imagined and thought about. 
+
+On that related note: what does it mean to have Indian mechanics? It should largely mean that a value system is driving design of mechanisms. 
 ---
 2026-12-13
 
