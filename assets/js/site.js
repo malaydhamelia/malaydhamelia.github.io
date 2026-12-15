@@ -5,7 +5,6 @@
    - [data-include="f.md"]   renders one Markdown file inside an ordinary page
    - [data-courses="f.md"]   teaching table, a blurb per course
    - [data-bookmarks="f.md"] bookmarks table, a blurb per bookmark
-   - [data-microblog="f.md"] short thoughts separated by --- lines
    - [data-settings]         font and size settings, read from content/fonts.json
    - [data-about="a,b"]      random text from content/about/, plus a random link elsewhere
    - [data-projects]         project list, read from content/projects.json
@@ -363,61 +362,6 @@
       enhance(target);
       fixImages(target, url);
     }).catch(function (err) { fail(target, err); });
-  }
-
-  /* ---------- microblog ---------- */
-  // Thoughts separated by a line holding only ---. Write the newest first.
-  function microblog(list) {
-    var url = list.getAttribute("data-microblog");
-    load(url).then(function (src) {
-      var items = src.replace(/<!--[\s\S]*?-->/g, "").split(/^[ \t]*---[ \t]*$/m)
-        .map(function (s) { return s.trim(); })
-        .filter(Boolean);
-      if (!items.length) {
-        list.replaceChildren(el("li", "empty", "Nothing here yet."));
-        return;
-      }
-      // a first line such as 2026-12-13 is the date of the thought
-      var datePattern = /^(\d{4}-\d{2}-\d{2})[ \t]*(\r?\n|$)/;
-      // Each dated thought gets a permanent address: #2026-12-13-1, -2, ...
-      // Counted from the bottom of the file (oldest first), so adding a new
-      // thought at the top never changes the address of an earlier one.
-      var count = {};
-      var ids = items.slice().reverse().map(function (text) {
-        var d = text.match(datePattern);
-        if (!d) return "";
-        count[d[1]] = (count[d[1]] || 0) + 1;
-        return d[1] + "-" + count[d[1]];
-      }).reverse();
-      list.replaceChildren.apply(list, items.map(function (text, i) {
-        var li = el("li", "thought");
-        var dated = text.match(datePattern);
-        li.innerHTML = parseMarkdown(dated ? text.slice(dated[0].length) : text);
-        if (dated) {
-          li.id = ids[i];
-          var link = el("a", "thought-date");
-          link.href = "#" + ids[i];
-          link.title = "Link to this thought";
-          var date = el("time", null, dated[1]);
-          date.dateTime = dated[1];
-          link.appendChild(date);
-          li.prepend(link);
-        }
-        return li;
-      }));
-      enhance(list);
-      fixImages(list, url);
-      // the thoughts arrive after the page, so jump to the linked one by hand
-      function goToLinked() {
-        list.querySelectorAll(".is-linked").forEach(function (n) { n.classList.remove("is-linked"); });
-        var li = location.hash && document.getElementById(location.hash.slice(1));
-        if (!li || !list.contains(li)) return;
-        li.classList.add("is-linked");
-        li.scrollIntoView();
-      }
-      goToLinked();
-      window.addEventListener("hashchange", goToLinked);
-    }).catch(function (err) { fail(list, err); });
   }
 
   /* ---------- tables with a blurb ---------- */
@@ -781,7 +725,7 @@
   document.addEventListener("click", function (e) {
     var a = e.target.closest("a[href]");
     if (!a || a.getAttribute("href").charAt(0) === "#" || !/^https?:$/.test(a.protocol)) return;
-    if (a.origin !== location.origin || a.closest(".prose, .detail-blurb, .thought, .elsewhere")) {
+    if (a.origin !== location.origin || a.closest(".prose, .detail-blurb, .elsewhere")) {
       a.target = "_blank";
       a.rel = "noopener";
     }
@@ -795,7 +739,6 @@
   document.querySelectorAll("[data-include]").forEach(include);
   document.querySelectorAll("[data-courses]").forEach(courses);
   document.querySelectorAll("[data-bookmarks]").forEach(bookmarks);
-  document.querySelectorAll("[data-microblog]").forEach(microblog);
   document.querySelectorAll("[data-settings]").forEach(settings);
   document.querySelectorAll("[data-projects]").forEach(projects);
   document.querySelectorAll("[data-listing]").forEach(listing);

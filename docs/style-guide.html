@@ -75,13 +75,6 @@
   "published": false
 }</code></pre>
 <p>Put a comma after the line before it. Then commit and push. An unpublished project is left out of the projects tab and the about page's suggested link, and its address <code>project.html?p=my-project</code> says it is not published. This is not private: the Markdown file can still be read in a public repository. The flag works for projects only, not posts.</p>
-<h3>Add to the microblog (μ)</h3>
-<p>Everything is in <code>content/microblog.md</code>. Entries are separated by a line containing only <code>---</code>; the first one is shown first, so put new thoughts at the top. Put the date as <code>YYYY-MM-DD</code> on the first line of an entry to show it. A dated entry gets its own address, such as <code>mu.html#2026-12-13-1</code>; click the date to get it. Entries on the same day are numbered from the oldest (lowest in the file), so add new ones above. There are no titles. Margin notes and tooltips work inside entries.</p>
-<pre><code>A new thought, as short as you like.
-
----
-
-An older thought. Hover {this|a tooltip} for details.</code></pre>
 <h3>Tooltips</h3>
 <p>Two ways, both plain text only (no links or formatting inside the tip). In Markdown write <code>{word|explanation}</code>. In HTML add <code>data-tip="explanation"</code> to any element. Tips open on hover and keyboard focus, and on tap on touch screens; <code>Esc</code> closes them. A literal <code>{a|b}</code> inside a code span or code block stays as typed.</p>
 <h3>Edit the about page</h3>
@@ -104,9 +97,8 @@ About 300 words on the course.</code></pre>
 <h2>2. Files</h2>
 <table>
   <tr><th>File</th><th>What it is</th></tr>
-  <tr><td><code>index.html</code></td><td>Landing page: about, work, μ, readings, fixed tiles sized by word length</td></tr>
+  <tr><td><code>index.html</code></td><td>Landing page: about, work, readings, fixed tiles sized by word length</td></tr>
   <tr><td><code>readings.html</code></td><td>All readings, filtered by game, paper or book</td></tr>
-  <tr><td><code>mu.html</code></td><td>Microblog, read from <code>content/microblog.md</code></td></tr>
   <tr><td><code>about.html</code></td><td>Four tabs: about (introduction, &quot;know more&quot;, link to elsewhere), about website (colophon and font settings), now, bookmarks</td></tr>
   <tr><td><code>work.html</code></td><td>Preamble and five tabs</td></tr>
   <tr><td><code>calendar/index.html</code></td><td>Public busy-ness calendar (not linked from the title grid)</td></tr>
@@ -116,7 +108,7 @@ About 300 words on the course.</code></pre>
   <tr><td><code>assets/js/site.js</code></td><td>Title rectangles, listings, Markdown loading, notes, tooltips, tabs, settings</td></tr>
   <tr><td><code>assets/js/prefs.js</code></td><td>Applies the visitor's saved fonts before the page paints; loaded in every page head</td></tr>
   <tr><td><code>assets/js/marked.min.js</code></td><td>Markdown parser (marked 12.0.2, MIT)</td></tr>
-  <tr><td><code>content/</code></td><td>Your writing, <code>posts.json</code>, <code>microblog.md</code> and <code>fonts.json</code></td></tr>
+  <tr><td><code>content/</code></td><td>Your writing, <code>posts.json</code> and <code>fonts.json</code></td></tr>
   <tr><td><code>assets/fonts/</code></td><td>TeX Gyre Pagella, the stand-in for the optional Palatino choice where it is missing</td></tr>
   <tr><td><code>serve.ps1</code></td><td>Local preview</td></tr>
   <tr><td><code>.nojekyll</code> (repository root)</td><td>Stops GitHub Pages converting <code>.md</code> files. Do not delete it.</td></tr>
@@ -175,12 +167,11 @@ tags: paper, hci
   &lt;/div&gt;
   &lt;script src="assets/js/site.js"&gt;&lt;/script&gt;
 &lt;/body&gt;</code></pre>
-<p>On section pages (about, work, μ, readings, calendar) the page title itself is the navigation: it reads <code>home / about</code>, where "home /" is dim grey and links to the landing page. A post or project keeps its own title and has a small <code>home / readings</code> (or <code>home / work</code>) line above it, in <code>&lt;header class="site-top"&gt;&lt;nav class="crumb"&gt;</code>; the section name links to its listing. Both follow the visitor's heading font. Add <code>aria-label</code> where the visible word (such as μ) differs from the accessible name.</p>
+<p>On section pages (about, work, readings, calendar) the page title itself is the navigation: it reads <code>home / about</code>, where "home /" is dim grey and links to the landing page. A post or project keeps its own title and has a small <code>home / readings</code> (or <code>home / work</code>) line above it, in <code>&lt;header class="site-top"&gt;&lt;nav class="crumb"&gt;</code>; the section name links to its listing. Both follow the visitor's heading font. Add <code>aria-label</code> where the visible word differs from the accessible name.</p>
 
 <h3>Landing page</h3>
 <figure><img src="img/landing.png" alt="Four titles filling the screen"><figcaption>Cut differently on every load; this is one possible result.</figcaption></figure>
 <pre><code>&lt;nav class="tiles tiles--full" aria-label="Sections"&gt;
-  &lt;a class="tone-sky" href="mu.html" data-label="microblog"&gt;μ&lt;/a&gt;
   ...
 &lt;/nav&gt;</code></pre>
 <p>On wide screens the landing tiles sit in two rows of nine columns, each as wide as its word is long: about (5) and work (4), then &mu; (1) and readings (8). On phones (640px and narrower) they stack in one column of equal tiles. Each word is stretched to fill its rectangle. Inner pages carry <code>home /</code> in their title instead. The column spans are in <code>assets/css/style.css</code>; change them if a title changes.</p>
@@ -215,9 +206,6 @@ tags: paper, hci
 &lt;script src="assets/js/marked.min.js"&gt;&lt;/script&gt;
 &lt;script src="assets/js/site.js"&gt;&lt;/script&gt;</code></pre>
 <p>A new listing category needs a copy of <code>readings.html</code> with a different <code>data-listing</code>, and the same word as <code>category</code> in posts.</p>
-<h3>Microblog</h3>
-<pre><code>&lt;h1 class="page-title" aria-label="microblog"&gt;μ&lt;/h1&gt;
-&lt;ul class="thoughts" data-microblog="content/microblog.md"&gt;&lt;/ul&gt;</code></pre>
 <h3>Blog post</h3>
 <figure><img src="img/post.png" alt="Blog post with margin notes"></figure>
 <pre><code>&lt;div class="prose" data-markdown="content/posts"&gt;&lt;/div&gt;
@@ -269,7 +257,6 @@ tags: paper, hci
   <tr><td><code>.prose</code></td><td>Serif reading column with margin</td></tr>
   <tr><td><code>.sidenote .marginnote .note-ref .note-back .endnotes</code></td><td>Notes, built from Markdown. A <code>.marginnote</code> written by hand in HTML stays in the text on narrow screens.</td></tr>
   <tr><td><code>.details .detail-table .detail-lead .detail-name .detail-blurb .detail-when</code></td><td>Teaching and bookmarks tables with their blurb panel, built by <code>site.js</code></td></tr>
-  <tr><td><code>.thoughts .thought</code></td><td>Microblog entries</td></tr>
   <tr><td><code>[data-tip]</code>, <code>.tooltip</code></td><td>Tooltip trigger (dotted underline) and floating box</td></tr>
   <tr><td><code>.settings</code></td><td>Font settings form</td></tr>
   <tr><td><code>.elsewhere .elsewhere-kind .elsewhere-title</code></td><td>Suggested link in a box</td></tr>
@@ -286,7 +273,7 @@ tags: paper, hci
 <p>Inner pages use light blue. The title rectangles each carry their own tone.</p>
 <table>
   <tr><th>Colour class</th><th>Value and current use</th></tr>
-  <tr><td><span class="sw" style="background:#9cc9ec"></span><code>.tone-sky</code></td><td>#9cc9ec - accent on inner pages, μ</td></tr>
+  <tr><td><span class="sw" style="background:#9cc9ec"></span><code>--sky</code></td><td>#9cc9ec - accent on inner pages</td></tr>
   <tr><td><span class="sw" style="background:#98bf83"></span><code>.tone-green</code></td><td>#98bf83 - about</td></tr>
   <tr><td><span class="sw" style="background:#f2f2f2"></span><code>.tone-white</code></td><td>#f2f2f2 - work</td></tr>
   <tr><td><span class="sw" style="background:#b494b8"></span><code>.tone-magenta</code></td><td>#b494b8 - readings</td></tr>

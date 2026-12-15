@@ -1,6 +1,22 @@
 Selected recent writings, papers, and essays in design and technology studies.
 
-- 2019 **Cultural domain analysis for soundscape assessment** - M. Dhamelia and G. Dalvi. *Smart Innovation, Systems and Technologies*, vol. 134.
-- 2018 **NudgeEntrance: Domestic intervention to change hand washing behaviour** - M. Dhamelia and G. Dalvi. *2018 IEEE 6th International Conference on Serious Games and Applications for Health (SeGAH)*.
-- 2017 **De-convolving migration methodology via detailed assessment and cognitive learning: Generating migration assessment report** - G. K. Bhat, A. Chandra, M. Dhamelia, R. Teketi and D. Kadam. *2017 IEEE International Conference on Cloud Computing in Emerging Markets (CCEM)*, pp. 119-123.
-- 2015 **Load and Audio Visual Control using Brain Computer Interface** - M. Vora and M. Dhamelia. *International Conference on Multidisciplinary Research & Practice*, 1(7), pp. 160-161.
+- Nishad, A., and Malay Dhamelia. "Games as Epistemic Tools? Form, Aesthetics, and the Limits of Ludic Knowledge." In *Serious Games: 12th Joint International Conference, JCSG 2026, Valletta*, 24–37. 2026.
+- James, A. R., and Malay Dhamelia. "Navigating the Sacred Magic Circle Where Ritual and Play Coexist in Jallikattu." In *Abstract Proceedings of DiGRA 2026*. 2026.
+- Dhamelia, Malay. "Are Themes Really Conceit? A Semiotic Proposal." In *Abstract Proceedings of DiGRA 2026*. 2026.
+- Srinivasan, L., K. Jogani, Malay Dhamelia, and D. Busciantella Ricci. "Regenerate Through Play: Incorporating Human-Nature Dynamics in Design Education." In *Cumulus Conference Proceedings Series*, 1–4. 2025.
+- Srinivasan, L., D. Busciantella-Ricci, K. Jogani, and Malay Dhamelia. "Cultivating Care: Ethical Pedagogy for Collaboration in Public Spaces." In *Cumulus Conference Proceedings Series*, 1–29. 2025.
+- Dalvi, Girish, and Malay Dhamelia. "The Rhetoric of Smartness." In *IFIP Conference on Human-Computer Interaction*, 167–76. 2025.
+- Dhamelia, Malay, and Girish Dalvi. "A Methodological Discourse on Second-Order Nature in Board Games." In *Indian Conference on Human-Computer Interaction Design and Research*, 108–19. 2024.
+- Dhamelia, Malay, and Girish Dalvi. "Developing a Theory of Player Intent in Board Games." In *Conference Proceedings of DiGRA 2024 Conference: Playgrounds*. 2024.
+- Dhamelia, Malay, and Girish Dalvi. "Designerly Ways of Analysing Gameplay and Player Experiences." In *Conference Proceedings of DiGRA 2023 Conference: Limits and Margins of Games Presence*. 2023.
+- Dhamelia, Malay, and Girish Dalvi. "Designing Fun in Classrooms." *Teacher Plus*, 2022. https://www.teacherplus.org/fun-as-a-complement-to-learning/.
+- Dalvi, Girish, and Malay Dhamelia. "Games, Gambling, and Guilt." *Frontline* (The Hindu), 2022.
+- Dhamelia, Malay, and Girish Dalvi. "Designing Fun: A Method to Identify Experiential Elements in Analog Abstract Games." In *Proceedings of DiGRA 2022 Conference: Bringing Worlds Together*. 2022.
+- Dhamelia, Malay. "Characterising Gameplay Experience in Abstract Board Games." In *Extended Abstracts of the 2021 Annual Symposium on Computer-Human Interaction in Play*. 2021.
+- Dhamelia, Malay, and Girish Dalvi. "Pleasures in Games: Conceptual Analysis of Fun and Its Constructs." In *International Simulation and Gaming Association Conference*, 197–210. 2021.
+- Dhamelia, Malay, and Girish Dalvi. "Exploring Multi-Cultural Notions of Fun." Paper presented at Affecting Game Spaces, University of Edinburgh, 2021.
+- Dhamelia, Malay, and Girish Dalvi. "Player Experience, Design and Research." In *Encyclopedia of Computer Graphics and Games*. 2020.
+- Dhamelia, Malay, and Girish Dalvi. "Cultural Domain Analysis for Soundscape Assessment." In *Research into Design for a Connected World: Proceedings of ICoRD 2019, Volume 1*. Smart Innovation, Systems and Technologies 134. 2019.
+- Dhamelia, Malay, and Girish Dalvi. "NudgeEntrance: Domestic Intervention to Change Hand Washing Behaviour." In *2018 IEEE 6th International Conference on Serious Games and Applications for Health (SeGAH)*. 2018.
+- Bhat, G. K., A. Chandra, Malay Dhamelia, R. Teketi, and D. Kadam. "De-convolving Migration Methodology via Detailed Assessment and Cognitive Learning: Generating Migration Assessment Report." In *2017 IEEE International Conference on Cloud Computing in Emerging Markets (CCEM)*, 119–23. 2017.
+- Vora, M., and Malay Dhamelia. "Load and Audio Visual Control Using Brain Computer Interface." *International Conference on Multidisciplinary Research & Practice* 1, no. 7 (2015): 160–61.

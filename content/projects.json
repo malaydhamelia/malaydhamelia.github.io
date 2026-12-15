@@ -1,5 +1,12 @@
 [
   {
+    "slug": "random-patent",
+    "title": "A random patent",
+    "year": "2026",
+    "summary": "A small website that hands you one patent at a time, as a prompt to look at technology critically.",
+    "published": true
+  },
+  {
     "slug": "ad-ventura",
     "title": "Ad-ventura",
     "year": "2020",

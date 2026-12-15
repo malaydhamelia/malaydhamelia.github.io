@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>random patent</title>
+  <link rel="stylesheet" href="../../assets/css/style.css">
+  <script src="../../assets/js/prefs.js"></script>
+  <style>
+    .patent { padding: var(--space-3); }
+    .patent-no { margin: 0 0 var(--space-1); color: var(--accent); font-family: var(--font); font-size: var(--text-s); font-weight: 700; }
+    .patent-title { margin: 0 0 var(--space-2); font-family: var(--font); font-size: var(--text-l); line-height: 1.2; text-transform: lowercase; overflow-wrap: anywhere; }
+    .patent-meta { margin: 0 0 var(--space-2); color: var(--fg-dim); font-family: var(--font); font-size: var(--text-s); }
+    .patent-note { margin: 0 0 var(--space-3); font-family: var(--font-serif); font-size: var(--text-read); line-height: var(--read-leading); max-width: 36rem; }
+    .patent-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+    .framed .page-head { display: none; }
+    .patent-foot { margin: 0; padding: 0 var(--space-3) var(--space-3); color: var(--fg-dim); font-size: var(--text-s); }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <main>
+      <header class="page-head">
+        <h1 class="page-title">random patent</h1>
+      </header>
+      <article class="patent" aria-live="polite">
+        <p class="patent-no" id="no"></p>
+        <h2 class="patent-title" id="title">Loading...</h2>
+        <p class="patent-meta" id="meta"></p>
+        <p class="patent-note" id="note"></p>
+        <div class="patent-actions">
+          <button class="btn" type="button" id="another">another patent</button>
+          <a id="read" href="#" target="_blank" rel="noopener" hidden>read it on Google Patents</a>
+        </div>
+      </article>
+      <p class="patent-foot" id="foot"></p>
+    </main>
+  </div>
+  <script>
+    // A hand-picked list in patents.json. To add one, copy a line there and change the details.
+    (function () {
+      "use strict";
+      var list = [], current = -1;
+      // inside a post the post already has the title
+      if (window.top !== window) document.documentElement.classList.add("framed");
+      function $(id) { return document.getElementById(id); }
+
+      function show(i) {
+        var p = list[i];
+        current = i;
+        $("no").textContent = "US " + p.number.toLocaleString("en-US");
+        $("title").textContent = p.title;
+        $("meta").textContent = p.inventors + ", " + p.year;
+        $("note").textContent = p.note;
+        $("read").href = "https://patents.google.com/patent/US" + p.number;
+        $("read").hidden = false;
+        history.replaceState(null, "", "#US" + p.number);
+      }
+
+      function randomOther() {
+        var i;
+        do { i = Math.floor(Math.random() * list.length); } while (list.length > 1 && i === current);
+        show(i);
+      }
+
+      function fromAddress() {
+        var m = /^#US(\d+)$/.exec(location.hash);
+        if (!m) return -1;
+        for (var i = 0; i < list.length; i++) if (String(list[i].number) === m[1]) return i;
+        return -1;
+      }
+
+      fetch("patents.json", { cache: "no-cache" }).then(function (r) {
+        if (!r.ok) throw new Error("patents.json returned " + r.status);
+        return r.json();
+      }).then(function (data) {
+        list = data;
+        $("foot").textContent = list.length + " patents in the box.";
+        var i = fromAddress();
+        if (i >= 0) show(i); else randomOther();
+        $("another").addEventListener("click", randomOther);
+      }).catch(function (err) {
+        $("title").textContent = location.protocol === "file:"
+          ? "Browsers block loading files from disk. Run serve.ps1 and open http://localhost:8000/projects/random-patent/"
+          : "Could not load the patents: " + err.message;
+        $("another").disabled = true;
+      });
+    })();
+  </script>
+</body>
+</html>
