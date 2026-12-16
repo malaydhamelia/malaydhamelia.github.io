@@ -4,4 +4,4 @@ Additionally, I am building a couple of game systems.
 
 I have two wonderful PhD students who work at the intersection of affect, aesthetics, and design of everyday technological products. Currently enjoying discussing various explorations of MDes students and MA students. 
 
-I am building the Master's of Design (MDes) program at IIT Gandhinagar. 
+I am building the Master's of Design (MDes) program at IIT Gandhinagar.     
