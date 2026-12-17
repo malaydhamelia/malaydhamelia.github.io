@@ -7,4 +7,4 @@
 
 [I](about.html) [think](readings.html), [make, teach and research](work.html) human interactions: with machines, technologies and games. I like paying attention to [{{word}}*](chitur-pitur.html) from Indian everydayness. 
 
-*If you re-load page enough number of times, you might find an echo reduplicated placeholder speech phrase in your language. 
+*If you re-fresh page enough number of times, you might find an echo reduplicated placeholder speech phrase in your language. 
