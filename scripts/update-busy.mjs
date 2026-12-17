@@ -15,7 +15,9 @@
 //   GOOGLE_SERVICE_ACCOUNT_JSON  full contents of the service account key file
 //   CALENDAR_ID                  the email address of the calendar to count
 // Optional: TIMEZONE (default Asia/Kolkata), MONTHS_BACK (12), MONTHS_AHEAD (6), OUT (busy.json),
-//           PREP_PER_MEETING_HOUR (0.5)
+//           PREP_PER_MEETING_HOUR (0.5),
+//           IGNORE_TITLES (a regular expression, default \blunch\b): events whose title matches are left out
+//           altogether, from the counts and from the hours, so a daily lunch does not count.
 
 import { createSign } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -26,6 +28,14 @@ const MONTHS_BACK = Number(process.env.MONTHS_BACK || 12);
 const MONTHS_AHEAD = Number(process.env.MONTHS_AHEAD || 6);
 const OUT = process.env.OUT || 'busy.json';
 const PREP_PER_MEETING_HOUR = Number(process.env.PREP_PER_MEETING_HOUR ?? 0.5);
+let IGNORE = /\blunch\b/i;
+try { if (process.env.IGNORE_TITLES) IGNORE = new RegExp(process.env.IGNORE_TITLES, 'i'); } catch { /* keep the default */ }
+// Events that are not counted: the daily lunch (by title), cancelled, declined, working location and birthdays.
+const skipped = (e) =>
+  !e || e.status === 'cancelled' ||
+  e.eventType === 'workingLocation' || e.eventType === 'birthday' ||
+  IGNORE.test(String(e.summary || '')) ||
+  (Array.isArray(e.attendees) && e.attendees.some((a) => a && a.self && a.responseStatus === 'declined'));
 
 const dayFmt = new Intl.DateTimeFormat('en-US', { timeZone: TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
 
@@ -49,9 +59,7 @@ export function addDays(k, n) {
 export function countDays(events, from, to) {
   const counts = {};
   for (const e of events) {
-    if (!e || e.status === 'cancelled') continue;
-    if (e.eventType === 'workingLocation' || e.eventType === 'birthday') continue;
-    if (Array.isArray(e.attendees) && e.attendees.some((a) => a && a.self && a.responseStatus === 'declined')) continue;
+    if (skipped(e)) continue;
 
     let s, t;
     if (e.start && e.start.date) {
@@ -83,9 +91,7 @@ export function countDays(events, from, to) {
 export function loadDays(events, from, to, prepPerMeetingHour = PREP_PER_MEETING_HOUR) {
   const raw = {};
   for (const e of events) {
-    if (!e || e.status === 'cancelled') continue;
-    if (e.eventType === 'workingLocation' || e.eventType === 'birthday') continue;
-    if (Array.isArray(e.attendees) && e.attendees.some((a) => a && a.self && a.responseStatus === 'declined')) continue;
+    if (skipped(e)) continue;
     if (!(e.start && e.start.dateTime)) continue;   // all-day events carry no hours
     const a = new Date(e.start.dateTime);
     const b = e.end && e.end.dateTime ? new Date(e.end.dateTime) : a;

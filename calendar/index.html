@@ -46,7 +46,9 @@
   <section id="book" class="book" aria-labelledby="bookTitle">
     <h2 id="bookTitle">book a time</h2>
     <p id="bookNote"></p>
-    <div id="soon" class="soon"></div>
+    <p id="guideIntro" class="guide-intro"></p>
+    <ol id="guide" class="guide"></ol>
+    <p id="guideNote" class="guide-note"></p>
     <div id="bookFrame"></div>
   </section>
 
@@ -115,14 +117,20 @@
   // How a day is described. content/schedule.json can replace all of this.
   var settings = {
     bookingUrl: '',
-    limits: [0.5, 2, 4, 6, 8],
+    minEvents: [1, 2, 3, 4],
+    minHours: [0.5, 3, 5.5, 6.5],
+    intro: '', guide: [], guideNote: '',
+    groups: [
+      { name: 'light', rule: 'up to 1 event, and under 3 hours' },
+      { name: 'full', rule: '2 events, or 3 hours or more' },
+      { name: 'overloaded', rule: '3 events or more, or more than 5 hours (at 4 events or more, or more than 6 hours: do not schedule anything else)' }
+    ],
     levels: [
-      { name: 'free', note: 'Little or nothing is planned.' },
-      { name: 'light', note: 'A few commitments, with plenty of room.' },
-      { name: 'moderate', note: 'A steady day.' },
-      { name: 'full', note: 'Most of the day is taken.' },
-      { name: 'heavy', note: 'A lot is planned, including preparation.' },
-      { name: 'overloaded', note: 'More than a day can hold.' }
+      { name: 'free', group: 0, note: 'Nothing is planned.' },
+      { name: 'light', group: 0, note: 'A light day.' },
+      { name: 'full', group: 1, note: 'A full day.' },
+      { name: 'overloaded', group: 2, note: 'An overloaded day.' },
+      { name: 'do not schedule', group: 2, note: 'Please do not schedule anything else on this day.' }
     ]
   };
 
@@ -142,17 +150,19 @@
     return key(y, m, daysInMonth(y, m)) < state.data.from || key(y, m, 1) > state.data.to;
   }
 
-  // 0 (lightest) to 5 (heaviest)
+  // 0 (free) to 4 (do not schedule). A day gets the highest level that its events or its hours reach.
+  // The figures already leave out the daily lunch, so it never counts.
+  var SHADE = [1, 3, 5];   // the three shades of the colour key, lighter to heavier
+  function groupOf(l) { var g = (settings.levels[l] || {}).group; return g === 1 || g === 2 ? g : 0; }
   function level(k) {
+    var l = 0, n = countOf(k), i;
+    for (i = 0; i < settings.minEvents.length; i++) if (n >= settings.minEvents[i]) l = i + 1;
     if (hasHours()) {
-      var h = hoursOf(k), lim = settings.limits;
-      for (var i = 0; i < lim.length; i++) if (h < lim[i]) return i;
-      return lim.length;
+      var h = hoursOf(k);
+      for (i = 0; i < settings.minHours.length; i++) if (h >= settings.minHours[i]) l = Math.max(l, i + 1);
     }
-    var n = countOf(k);
-    return n <= 0 ? 0 : n <= 3 ? n : n <= 5 ? 4 : 5;
-  }
-  function levelName(l) { return (settings.levels[l] || {}).name || String(l); }
+    return l;
+  }  function levelName(l) { return (settings.levels[l] || {}).name || String(l); }
   function levelNote(l) { return (settings.levels[l] || {}).note || ''; }
 
   async function loadSettings() {
@@ -162,8 +172,14 @@
       var j = await res.json();
       if (j && typeof j === 'object') {
         if (typeof j.bookingUrl === 'string') settings.bookingUrl = j.bookingUrl.trim();
-        if (Array.isArray(j.limits) && j.limits.length === 5 && j.limits.every(function (x) { return typeof x === 'number'; })) settings.limits = j.limits;
-        if (Array.isArray(j.levels) && j.levels.length === 6) settings.levels = j.levels;
+        function four(a) { return Array.isArray(a) && a.length === 4 && a.every(function (x) { return typeof x === 'number'; }); }
+        if (four(j.minEvents)) settings.minEvents = j.minEvents;
+        if (four(j.minHours)) settings.minHours = j.minHours;
+        if (Array.isArray(j.levels) && j.levels.length === 5) settings.levels = j.levels;
+        if (Array.isArray(j.groups) && j.groups.length === 3) settings.groups = j.groups;
+        if (typeof j.intro === 'string') settings.intro = j.intro;
+        if (typeof j.guideNote === 'string') settings.guideNote = j.guideNote;
+        if (Array.isArray(j.guide)) settings.guide = j.guide.filter(function (g) { return g && typeof g.text === 'string'; });
       }
     } catch (e) { /* the built-in wording is used */ }
   }
@@ -217,11 +233,17 @@
     var box = $('legend');
     box.textContent = '';
     box.appendChild(el('span', null, 'lighter'));
-    for (var l = 0; l <= 5; l++) box.appendChild(el('span', 'legend-key heat-' + l, levelName(l)));
+    settings.groups.forEach(function (g, i) { box.appendChild(el('span', 'legend-key heat-' + SHADE[i], g.name)); });
     box.appendChild(el('span', null, 'heavier'));
-    box.appendChild(el('span', null, hasHours() ? '(hours of meetings, preparation and work in a day)' : '(events in a day)'));
+    var rules = el('ul', 'legend-rules');
+    settings.groups.forEach(function (g) {
+      var li = el('li');
+      li.appendChild(el('b', null, g.name + ': '));
+      li.appendChild(document.createTextNode(g.rule || ''));
+      rules.appendChild(li);
+    });
+    box.appendChild(rules);
   }
-
   function renderStats() {
     var s = $('stats');
     s.textContent = '';
@@ -234,7 +256,7 @@
       total += v;
       if (v > 0) busy++;
       if (v > bestV) { bestV = v; best = d; }
-      if (level(k) >= 4) heavy++;
+      if (level(k) >= 3) heavy++;
     }
     function stat(parts) {
       var span = document.createElement('span');
@@ -245,7 +267,7 @@
     function b(t) { return el('b', null, t); }
     if (total === 0) { stat([txt(hasHours() ? 'Nothing planned this month' : 'No events this month')]); return; }
     stat([b(hasHours() ? hrs(total) : String(total)), txt(hasHours() ? ' planned' : (total === 1 ? ' event' : ' events'))]);
-    stat([b(String(heavy)), txt(heavy === 1 ? ' heavy day' : ' heavy days')]);
+    stat([b(String(heavy)), txt(heavy === 1 ? ' overloaded day' : ' overloaded days')]);
     stat([txt('Busiest '), b(WEEKDAYS[dow(state.y, state.m, best)].slice(0, 3) + ' ' + best), txt(' · ' + (hasHours() ? hrs(bestV) : bestV))]);
   }
 
@@ -265,7 +287,7 @@
       var v = has ? (hasHours() ? hoursOf(k) : countOf(k)) : 0;
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'day ' + (has ? 'heat-' + l : 'day--off') + (k === nowKey ? ' day--today' : '') + (k === state.selected ? ' day--selected' : '');
+      b.className = 'day ' + (has ? 'heat-' + SHADE[groupOf(l)] : 'day--off') + (k === nowKey ? ' day--today' : '') + (k === state.selected ? ' day--selected' : '');
       b.dataset.day = k;
       b.setAttribute('aria-pressed', k === state.selected ? 'true' : 'false');
       b.setAttribute('aria-label', d + ' ' + MONTHS[m] + (k === nowKey ? ', today' : '') + ', ' + (!state.data ? 'loading' : !has ? 'no data' : levelName(l)));
@@ -300,36 +322,58 @@
     } else if (countOf(k)) {
       box.appendChild(el('p', null, plural(countOf(k), 'event', 'events') + '.'));
     }
-    box.appendChild(el('p', null, 'Only totals are shown. Titles, times and people are not published.'));
   }
 
-  // The lightest days in the next two weeks, as a hint for when to ask for a meeting.
+  // Weekdays from tomorrow on, up to six weeks ahead, that the figures cover.
+  function upcoming() {
+    var out = [];
+    if (!hasRange()) return out;
+    for (var i = 1; i <= 42; i++) {
+      var k = addDays(nowKey, i), p = parseKey(k), w = dow(p.y, p.m, p.d);
+      if (w === 0 || w === 6 || !covered(k)) continue;
+      out.push({ k: k, l: level(k) });
+    }
+    return out;
+  }
+  // The earliest few days that suit a line of the guide: "light" (a relatively empty day) or "busy".
+  // Days at the last level (do not schedule) are never suggested.
+  function suggest(kind, days) {
+    var open = days.filter(function (d) { return d.l < settings.levels.length - 1; });
+    var fit = open.filter(function (d) { return kind === 'light' ? d.l <= 1 : d.l >= 2; });
+    if (kind === 'light' && fit.length < 3) fit = open.filter(function (d) { return d.l <= 2; });
+    if (!fit.length) fit = kind === 'busy' ? open.slice().sort(function (a, b) { return b.l - a.l; }) : open;   // none of that kind soon: the closest
+    return fit.slice(0, 4);
+  }
+
   function renderBook() {
     var url = settings.bookingUrl;
     $('bookNote').textContent = url
-      ? 'Pick a free slot below. The days that are lighter on the calendar above are the easier ones to ask for.'
-      : 'Booking is not switched on yet.';
-    var soon = $('soon');
-    soon.textContent = '';
-    if (hasRange()) {
-      var days = [], today = nowKey;
-      for (var i = 1; i <= 14; i++) {
-        var k = addDays(today, i), wd = parseKey(k);
-        var w = dow(wd.y, wd.m, wd.d);
-        if (w === 0 || w === 6 || !covered(k)) continue;
-        days.push({ k: k, v: hasHours() ? hoursOf(k) : countOf(k), l: level(k) });
+      ? 'Pick a slot on the booking page below.'
+      : 'The booking page is not switched on yet.';
+    $('guideIntro').textContent = settings.intro;
+    $('guideIntro').hidden = !settings.intro;
+    var list = $('guide'), days = upcoming();
+    list.textContent = '';
+    settings.guide.forEach(function (g) {
+      var li = el('li', null);
+      li.appendChild(el('span', null, g.text));
+      if (g.pick === 'light' || g.pick === 'busy') {
+        var picks = suggest(g.pick, days);
+        if (picks.length) {
+          var row = el('div', 'soon');
+          picks.forEach(function (d) {
+            var b = el('button', 'btn', fmtShort(d.k) + ' · ' + levelName(d.l));
+            b.type = 'button';
+            b.dataset.pick = d.k;
+            row.appendChild(b);
+          });
+          li.appendChild(row);
+        }
       }
-      days.sort(function (a, b) { return a.v - b.v || (a.k < b.k ? -1 : 1); });
-      if (days.length) {
-        soon.appendChild(el('span', 'soon-label', 'lightest weekdays soon: '));
-        days.slice(0, 4).sort(function (a, b) { return a.k < b.k ? -1 : 1; }).forEach(function (d) {
-          var b = el('button', 'btn', fmtShort(d.k) + ' · ' + levelName(d.l));
-          b.type = 'button';
-          b.dataset.pick = d.k;
-          soon.appendChild(b);
-        });
-      }
-    }
+      list.appendChild(li);
+    });
+    $('guideNote').textContent = settings.guideNote;
+    $('guideNote').hidden = !settings.guideNote;
     var frame = $('bookFrame');
     frame.textContent = '';
     if (url && /^https:\/\//.test(url)) {
@@ -347,7 +391,7 @@
 
   function renderFoot() {
     var t = hasHours()
-      ? 'Hours of meetings, preparation and work per day, to the nearest half hour. Preparation is an estimate added to each meeting, plus any time set aside for it.'
+      ? 'Hours of meetings, preparation and work per day, to the nearest half hour; preparation is an estimate added to each meeting, plus any time set aside for it.'
       : 'Number of calendar events per day.';
     if (state.data && state.data.updated) t += ' Updated ' + fmtKey(state.data.updated) + '.';
     $('foot').textContent = t + ' Times in ' + (tz || 'your local time zone') + '.';
@@ -407,7 +451,7 @@
   });
 
   // choosing one of the suggested days shows it in the month grid
-  $('soon').addEventListener('click', function (e) {
+  $('guide').addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-pick]') : null;
     if (!b) return;
     var p = parseKey(b.dataset.pick);

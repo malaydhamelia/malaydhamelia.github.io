@@ -44,8 +44,19 @@ Open the Actions tab, choose "Update calendar counts", and click Run workflow. W
 
 `busy.json` also carries `load` (hours per day) and `parts` (hours as `[meetings, preparation, work]`). Only numbers are written. The meaning of an event comes from its title, which stays private: a title starting with `prep` is preparation, `work` or `focus` is work, anything else is a meeting. Each hour of meetings adds an estimated 0.5 h of preparation (set `PREP_PER_MEETING_HOUR` in the workflow's `env` to change it). A timed event counts on the day it starts, up to 12 hours; all-day events add no hours.
 
-`content/schedule.json` sets the wording and the limits (in hours) between the six levels, and the booking address.
+The colour key shows three shades, light, full and overloaded; behind them a day has one of five levels, used for the selected-day text and for suggestions. Days have five levels. A day takes the highest level that its events or its hours (meetings + preparation + work) reach:
 
+| Level | Events | Hours |
+|---|---|---|
+| free | 0 | 0 |
+| light | 1 | under 3 |
+| full | 2 | 3 or more |
+| overloaded | 3 | more than 5 |
+| do not schedule | 4 or more | more than 6 |
+
+The daily lunch is not counted: any event whose title contains the word "lunch" is left out of the counts and the hours. To use a different word, set `IGNORE_TITLES` (a regular expression) in the workflow's `env`.
+
+`content/schedule.json` holds those thresholds (`minEvents`, `minHours`), the level names, rules and sentences, the booking address, and the numbered guide shown above the booking page (`intro`, `guide`, `guideNote`). A guide line with `"pick": "light"` is followed by buttons for the earliest light days, and one with `"pick": "busy"` by the earliest full or overloaded days. Days at the last level are never suggested. These suggestions come from the calendar load only; they do not know your appointment-schedule availability.
 ### Turn on booking
 1. In Google Calendar choose Create, then Appointment schedule. Set the hours you can be booked, the length of a slot and any buffer.
 2. Open the schedule, choose Share, and copy the booking page address (it starts with `https://calendar.google.com/calendar/appointments/`).

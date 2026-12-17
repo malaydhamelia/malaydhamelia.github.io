@@ -1,13 +1,27 @@
 {
-  "_help": "Settings for calendar/index.html. bookingUrl: the address of your Google Calendar appointment schedule (Calendar > Create > Appointment schedule > Share > Booking page / Embed). Leave it empty until you have one. levels: how a day is described, from lightest to heaviest; write the notes in your own words. limits: a day's hours of meetings, preparation and work that end each level (so under 0.5 h is the first level, 0.5 to under 2 h the second, and so on; 8 h or more is the last).",
+  "_help": "Settings for calendar/index.html. bookingUrl: the address of your Google Calendar appointment schedule (Calendar > Create > Appointment schedule > Share > Booking page / Embed); leave it empty until you have one. A day gets the highest level that either of its two measures reaches: minEvents are the numbers of events that start levels 1 to 4, and minHours the hours (meetings + preparation + work, to the nearest half hour) that start them; so 'more than 5 hours' is written 5.5. levels: the five levels a day can have, each with its name, the group it is shaded as (0 to 2), its rule and a sentence about it (write the sentences in your own words). groups: the three shades of the colour key (lighter to heavier), each with a name and a rule shown to visitors. intro, guide, guideNote: the sentences shown above the booking page; a guide line with pick set to light is followed by the earliest light days, and one set to busy by the earliest full or overloaded ones. Days at the last level (do not schedule) are never suggested.",
+  "intro": "Some general slots for scheduling meetings",
+  "guide": [
+    { "text": "If you want to discuss something you've written or want to write, please pick a relatively empty day. Following are some earliest available days which are suitable:", "pick": "light" },
+    { "text": "If you want to just a have follow-up meeting, a busy day is also fine; since the meeting will be short. You can choose from:", "pick": "busy" },
+    { "text": "If it is a regular weekly meeting, refer to 1, as it will need that much time to discuss." },
+    { "text": "If you prefer to have a weekly meeting on a fixed day and time, pick a day suitable for you for atleast 2 months." },
+    { "text": "If it is urgent, refer to 2." }
+  ],
+  "guideNote": "General note: Please note that when my studio runs, I would have less slots available than usual. For writing, you need to give me either 2 light days to read your text, or 4 overloaded days, or 6 fully packed days.",
   "bookingUrl": "",
-  "limits": [0.5, 2, 4, 6, 8],
+  "minEvents": [1, 2, 3, 4],
+  "minHours": [0.5, 3, 5.5, 6.5],
+  "groups": [
+    { "name": "light", "rule": "up to 1 event, and under 3 hours" },
+    { "name": "full", "rule": "2 events, or 3 hours or more" },
+    { "name": "overloaded", "rule": "3 events or more, or more than 5 hours (at 4 events or more, or more than 6 hours: do not schedule anything else)" }
+  ],
   "levels": [
-    { "name": "free", "note": "Little or nothing is planned." },
-    { "name": "light", "note": "A few commitments, with plenty of room." },
-    { "name": "moderate", "note": "A steady day." },
-    { "name": "full", "note": "Most of the day is taken." },
-    { "name": "heavy", "note": "A lot is planned, including preparation." },
-    { "name": "overloaded", "note": "More than a day can hold." }
+    { "name": "free", "group": 0, "rule": "nothing planned", "note": "Nothing is planned." },
+    { "name": "light", "group": 0, "rule": "1 event, or under 3 hours", "note": "A light day, with room for a longer conversation." },
+    { "name": "full", "group": 1, "rule": "2 events, or 3 hours or more", "note": "A full day. Conceptual conversations, brainstorming, study design, discussing writing and project decisions can still be taken." },
+    { "name": "overloaded", "group": 2, "rule": "3 events, or more than 5 hours", "note": "An overloaded day. Conceptual conversations, brainstorming, study design, discussing writing and project decisions might not be taken." },
+    { "name": "do not schedule", "group": 2, "rule": "4 events or more, or more than 6 hours", "note": "Please do not schedule anything else on this day. I will not be able to give enough time." }
   ]
 }
