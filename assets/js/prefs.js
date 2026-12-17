@@ -39,8 +39,7 @@
       if (value) root.style.setProperty(name, value);
       else root.style.removeProperty(name);
     }
-    if (p.theme === "light") root.setAttribute("data-theme", "light");
-    else root.removeAttribute("data-theme");
+    root.removeAttribute("data-theme");   // there is only the dark theme
     set("--font", p.heading && p.heading.stack);
     set("--font-serif", p.reading && p.reading.stack);
     set("--text-read", p.size ? p.size + "pt" : "");

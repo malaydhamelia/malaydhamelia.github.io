@@ -439,9 +439,6 @@
         return cell;
       }
 
-      var theme = el("select");
-      [["dark", "dark"], ["light", "light"]].forEach(function (o) { var op = el("option", null, o[1]); op.value = o[0]; theme.appendChild(op); });
-      theme.value = saved.theme === "light" ? "light" : "dark";
       var preset = el("select"), heading = el("select"), reading = el("select");
       cfg.presets.forEach(function (p) { preset.appendChild(option(p)); });
       cfg.heading.forEach(function (f) { heading.appendChild(option(f)); });
@@ -468,7 +465,6 @@
         var h = byName(cfg.heading, state.heading), r = byName(cfg.reading, state.reading);
         show({ preset: custom ? "" : state.preset, heading: h.name, reading: r.name, size: state.size, leading: state.leading });
         var p = {
-          theme: theme.value,
           preset: custom ? "" : state.preset,
           heading: { name: h.name, stack: h.stack, url: url(h) },
           reading: { name: r.name, stack: r.stack, url: url(r) },
@@ -493,21 +489,13 @@
       [heading, reading, size, leading].forEach(function (c) {
         c.addEventListener("input", function () { commit(current(), true); });
       });
-      theme.addEventListener("change", function () {
-        var p = prefs.read();
-        p.theme = theme.value;
-        prefs.write(p);
-        prefs.apply(p);
-      });
       reset.addEventListener("click", function () {
         prefs.write(null);
         prefs.apply({});
-        theme.value = "dark";
         show({ preset: first.name, heading: first.heading, reading: first.reading, size: first.size, leading: first.leading });
       });
 
       root.replaceChildren(
-        field("theme", theme),
         field("preset", preset),
         field("headings and interface", heading),
         field("reading text", reading),
@@ -794,7 +782,7 @@
     }
   }
   /* ---------- chitur-pitur ---------- */
-  // Rows of words and images drifting sideways, filling the screen. A click opens the Markdown written for that item.
+  // Words and images packed over the whole screen, overlapping like graffiti. A click opens the Markdown written for that item.
   function chitur(root) {
     var rowsBox = root.querySelector(".chitur-rows");
     var dialog = document.querySelector(".chitur-dialog");
@@ -803,8 +791,7 @@
     var details = dialog.querySelector(".chitur-details");
     var closeButton = dialog.querySelector(".chitur-close");
     var dir = root.getAttribute("data-details");   // folder of the Markdown files
-    var SPEED = 34;   // pixels per second
-    var items = [], byId = {}, rowCount = 0, height = 0, shown = null, trigger = null, closing = 0;
+    var items = [], byId = {}, width = 0, height = 0, shown = null, trigger = null, closing = 0;
 
     // every phrase has its own colour, and its own weight (semi-bold to bold) and width, a little apart from its
     // neighbours; fixed per item, so each copy of it in the rows looks the same
@@ -834,42 +821,82 @@
       return b;
     }
 
-    // one row: every item, starting somewhere different, repeated until it is wider than the screen,
-    // then the whole half copied once so the drift can loop without a seam
-    function buildRow(r, width) {
-      var row = el("div", "chitur-row"), track = el("div", "chitur-track"), half = el("div", "chitur-half");
-      var start = (r * 5) % items.length;
-      var cycle = items.slice(start).concat(items.slice(0, start));
-      track.appendChild(half);
-      row.appendChild(track);
-      rowsBox.appendChild(row);
-      for (var guard = 0; guard < 30 && (guard === 0 || half.offsetWidth < width); guard++) {
-        cycle.forEach(function (item) { half.appendChild(itemNode(item, false)); });
-      }
-      var copy = el("div", "chitur-half");
-      half.childNodes.forEach(function (n) { copy.appendChild(itemNode(byId[n.dataset.id], true)); });
-      track.appendChild(copy);
+    // A small repeatable random generator, so the collage is the same each time the page is opened at a size.
+    function prng(seed) {
+      return function () {
+        seed = (seed + 0x6D2B79F5) | 0;
+        var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
     }
 
+    // Tile the screen below the ribbon with the items, each exactly once and none over another. That area is cut into one
+    // rectangle per item (the bigger an item's size factor, the bigger its rectangle), the cut being chosen,
+    // out of a few thousand random tries, so that each item fits its rectangle as fully as it can. A word is
+    // then set as large as its rectangle allows, a picture as large as fits.
     function build() {
-      var vh = window.innerHeight, vw = window.innerWidth;
-      var n = Math.max(3, Math.min(8, Math.round(vh / 170)));
-      rowCount = n;
-      height = vh;
-      root.style.setProperty("--row-h", vh / n + "px");
+      var vw = window.innerWidth, vh = window.innerHeight;
+      width = vw; height = vh;
       rowsBox.replaceChildren();
-      for (var r = 0; r < n; r++) buildRow(r, vw);
-      pace();
-    }
+      var BORDER = 8;   // the white border of a picture, in pixels (0.4rem + 1pt)
+      // natural shape of each item: a word is measured at 100px, a picture from its file
+      var shape = items.map(function (item) {
+        var node = itemNode(item, false);
+        if (item.type === "image") {
+          var img = node.querySelector("img");
+          return { item: item, aspect: (img.naturalWidth || 4) / (img.naturalHeight || 3) };
+        }
+        node.style.fontSize = "100px";
+        rowsBox.appendChild(node);
+        var s = { item: item, w: node.offsetWidth, h: node.offsetHeight * 0.7 };   // letters fill ~70% of the line's height
+        node.remove();
+        return s;
+      });
 
-    // slow, and a little different on each row; measured again when the fonts arrive
-    function pace() {
-      rowsBox.querySelectorAll(".chitur-track").forEach(function (track, r) {
-        var seconds = track.firstChild.offsetWidth / (SPEED * (1 + (r % 3) * 0.15));
-        track.style.animationDuration = Math.max(20, seconds) + "s";
+      // how well does this item fill a rectangle W by H? (the area it covers)
+      function covered(s, W, H) {
+        if (s.item.type === "image") {
+          var ih = Math.max(1, Math.min(H - 2 * BORDER, (W - 2 * BORDER) / s.aspect));
+          return ih * ih * s.aspect;
+        }
+        var k = Math.min(W / s.w, H / s.h);
+        return k * k * s.w * s.h;
+      }
+      function cut(list, x, y, W, H, rnd, out) {
+        if (list.length === 1) { out.push({ s: list[0], x: x, y: y, W: W, H: H }); return; }
+        var sum = list.reduce(function (n, s) { return n + s.item.size * s.item.size; }, 0), run = 0, at = 1;
+        var target = sum * (0.25 + rnd() * 0.5);
+        for (var i = 0; i < list.length - 1; i++) { run += list[i].item.size * list[i].item.size; at = i + 1; if (run >= target) break; }
+        var first = list.slice(0, at), rest = list.slice(at);
+        var share = first.reduce(function (n, s) { return n + s.item.size * s.item.size; }, 0) / sum;
+        var across = W / H * (0.7 + rnd() * 0.6) > 1;           // cut the longer side, usually
+        if (across) { cut(first, x, y, W * share, H, rnd, out); cut(rest, x + W * share, y, W * (1 - share), H, rnd, out); }
+        else { cut(first, x, y, W, H * share, rnd, out); cut(rest, x, y + H * share, W, H * (1 - share), rnd, out); }
+      }
+      var ribbon = root.querySelector(".chitur-intro");
+      var top = ribbon ? Math.ceil(ribbon.getBoundingClientRect().bottom) : 0;   // the items start below the ribbon
+      var rnd = prng(23), best = null, bestScore = -1;
+      for (var tries = 0; tries < 4000; tries++) {
+        var list = shape.slice(), out = [];
+        for (var q = list.length - 1; q > 0; q--) { var z = Math.floor(rnd() * (q + 1)), tmp = list[q]; list[q] = list[z]; list[z] = tmp; }
+        cut(list, 0, top, vw, vh - top, rnd, out);
+        var score = out.reduce(function (n, c) { return n + Math.sqrt(covered(c.s, c.W, c.H)); }, 0);   // square root, so no item is left tiny for the others' sake
+        if (score > bestScore) { bestScore = score; best = out; }
+      }
+
+      best.forEach(function (c) {
+        var item = c.s.item, node = itemNode(item, false);
+        rowsBox.appendChild(node);
+        if (item.type === "image") {
+          node.style.height = Math.max(1, Math.min(c.H - 2 * BORDER, (c.W - 2 * BORDER) / c.s.aspect)) + "px";
+        } else {
+          node.style.fontSize = 100 * Math.min(c.W / c.s.w, c.H / c.s.h) * 0.96 + "px";
+        }
+        node.style.left = c.x + (c.W - node.offsetWidth) / 2 + "px";
+        node.style.top = c.y + (c.H - node.offsetHeight) / 2 + "px";
       });
     }
-
     function open(item, from) {
       clearTimeout(closing);
       shown = item;
@@ -941,6 +968,7 @@
       }).catch(fallback);
     }
     fileNames().then(function (names) {
+      names = names.slice().sort();   // always the same order, whichever way the list arrived
       return Promise.all(names.map(function (name) {
         var url = dir + "/" + name;
         return load(url).then(function (src) {
@@ -956,8 +984,9 @@
         var h = 0;
         for (var c = 0; c < item.id.length; c++) h = (h * 31 + item.id.charCodeAt(c)) >>> 0;
         item.n = n;
-        item.weight = 600 + (h % 101);          // 600 to 700
+        item.weight = 400 + (h % 401);          // regular (400) to extra-bold (800)
         item.width = 90 + ((h >>> 7) % 21);     // 90% to 110%
+        item.size = 0.55 + ((h >>> 13) % 101) / 100 * 1.1;   // some phrases small (0.55x), some large (1.65x)
         byId[item.id] = item;
       });
       if (!items.length) { rowsBox.textContent = "Nothing here yet."; return; }
@@ -971,15 +1000,18 @@
     window.addEventListener("resize", function () {
       clearTimeout(resizing);
       resizing = setTimeout(function () {
-        if (items.length && (Math.abs(window.innerHeight - height) > 60 || rowsBox.firstChild && rowsBox.firstChild.firstChild.firstChild.offsetWidth < window.innerWidth)) build();
+        if (items.length && (window.innerWidth !== width || Math.abs(window.innerHeight - height) > 40)) build();
       }, 250);
     });
+    // The words change size as each font arrives, and the fonts arrive in a different order from one visit to the next.
+    // Pack again once they have settled, so the result depends only on the fonts and never on that timing.
+    var settling = 0;
+    function settle() { clearTimeout(settling); settling = setTimeout(function () { if (items.length) build(); }, 200); }
     if (document.fonts) {
-      document.fonts.ready.then(pace);
-      document.fonts.addEventListener("loadingdone", pace);
+      document.fonts.ready.then(settle);
+      document.fonts.addEventListener("loadingdone", settle);
     }
-  }
-  // links that leave the site, and links inside written content, open in a new tab.
+  }  // links that leave the site, and links inside written content, open in a new tab.
   // Decided at click time, so it also covers text loaded from .md files.
   document.addEventListener("click", function (e) {
     var a = e.target.closest("a[href]");

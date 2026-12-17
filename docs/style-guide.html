@@ -31,7 +31,7 @@
 <body>
 
 <h1>Site style guide</h1>
-<p>One stylesheet, <code>assets/css/style.css</code>, for every page. Black ground (or parchment, in the optional light theme), white type, grey grid lines, a light blue accent. Headings, interface and code use IBM Plex Mono; reading text uses Source Serif 4. No static site generator: posts and projects are Markdown files rendered in the browser.</p>
+<p>One stylesheet, <code>assets/css/style.css</code>, for every page. Black ground, white type, grey grid lines, a light blue accent. Headings, interface and code use IBM Plex Mono; reading text uses Source Serif 4. No static site generator: posts and projects are Markdown files rendered in the browser.</p>
 
 <h2>1. Quick start</h2>
 <h3>Preview on your computer</h3>
@@ -84,7 +84,7 @@
 
 A short blurb about why it is worth a look.</code></pre>
 <h3>Visitor font settings</h3>
-<p>The about website tab lets visitors choose a theme (dark or light), heading font, reading font, reading size and line spacing. Choices are saved in the visitor's browser (the theme is stored as <code>theme</code> in the same <code>site-prefs</code> entry) and apply on every page; "reset" restores the defaults. Options come from <code>content/fonts.json</code>: <code>heading</code> and <code>reading</code> are lists of fonts (name, fallback stack, and a Google Fonts address for fonts that must be downloaded), <code>presets</code> are named combinations, and <code>size</code> and <code>leading</code> give the slider range. Only <code>https://fonts.googleapis.com/</code> addresses are loaded. The default reading size is 13.1 pt, with notes 1 pt smaller; the slider runs from 10.1 to 18.1 pt.</p>
+<p>The about website tab lets visitors choose a heading font, reading font, reading size and line spacing. Choices are saved in the visitor's browser and apply on every page; "reset" restores the defaults. Options come from <code>content/fonts.json</code>: <code>heading</code> and <code>reading</code> are lists of fonts (name, fallback stack, and a Google Fonts address for fonts that must be downloaded), <code>presets</code> are named combinations, and <code>size</code> and <code>leading</code> give the slider range. Only <code>https://fonts.googleapis.com/</code> addresses are loaded. The default reading size is 13.1 pt, with notes 1 pt smaller; the slider runs from 10.1 to 18.1 pt.</p>
 <h3>Edit the work page</h3>
 <p>The files in <code>content/work/</code> are plain Markdown: <code>preamble.md</code> (your broad interest areas), <code>teaching.md</code> (see below), <code>research-group.md</code>, <code>publications.md</code> and <code>projects.md</code> (the text above the project list). Margin notes work in all of them except the course blurbs.</p>
 <p>In <code>teaching.md</code>, each semester has a <code>##</code> heading, each course a <code>###</code> heading, and the text below it is the blurb. Rows appear in the order written.</p>
@@ -101,7 +101,7 @@ About 300 words on the course.</code></pre>
   <tr><td><code>readings.html</code></td><td>All readings, filtered by game, paper or book</td></tr>
   <tr><td><code>about.html</code></td><td>Four tabs: about (introduction, &quot;know more&quot;, link to elsewhere), colophon (about the website, and font settings), now, bookmarks</td></tr>
   <tr><td><code>work.html</code></td><td>Preamble and five tabs</td></tr>
-  <tr><td><code>chitur-pitur.html</code></td><td>Full-screen drift of words and images; click one for its details; one Markdown file per item (linked from the landing page)</td></tr>
+  <tr><td><code>chitur-pitur.html</code></td><td>Full-screen collage of words and images; click one for its details; one Markdown file per item (linked from the landing page)</td></tr>
   <tr><td><code>calendar/index.html</code></td><td>Public busy-ness calendar (not linked from the landing page)</td></tr>
   <tr><td><code>post.html</code></td><td>Template for every post</td></tr>
   <tr><td><code>project.html</code></td><td>Template for every project</td></tr>
@@ -180,7 +180,7 @@ tags: paper, hci
 <p>The text is sized to fill its two thirds of the screen, however much you write: a short text is large, a long one is small, and past a point the pane scrolls. It is refitted when the window or the fonts change. Clicking a link opens its page in the other third, with an "open" link to the full page and a close button. The address then reads <code>index.html#about.html</code>, so a link can be shared with the preview open. Pages shown in the preview hide their "home /" link. Some other sites refuse to be shown in a frame; those stay blank, and "open" goes to them.</p>
 <p>Wide screens split left and right (66% and 34%). Phones and portrait screens (700px and narrower, or taller than wide) split top and bottom. The fonts are loaded in <code>index.html</code>; the layout is in <code>assets/css/style.css</code> (section 4) and the fitting in <code>assets/js/site.js</code>.</p>
 <h3>Chitur-pitur</h3>
-<p>The random phrase on the landing page links to <code>chitur-pitur.html</code>: a full-screen page of words and images drifting slowly sideways. Rows alternate direction and are repeated until the screen is full; a row pauses when the pointer is over it, and everything pauses while a card is open. With reduced motion switched on, nothing drifts and rows scroll by hand. Every word and image is set to the same height. Each word has its own colour, cycling through six lively ones in list order (<code>--pop-1</code> to <code>--pop-6</code> in <code>style.css</code>: blue, green, magenta, turquoise, red, yellow; brighter and more saturated than the muted site palette, with deeper versions in the light theme), a weight between semi-bold and bold (600 to 700) and a width between 90% and 110%, worked out from its file name so the same word always looks the same; the word is underlined on hover. Everything else on the page (the home link, the close button, the card text) is regular weight in every state.</p>
+<p>The random phrase on the landing page links to <code>chitur-pitur.html</code>: a full-screen collage of words and images. Nothing moves and nothing overlaps: every item appears exactly once, in its own rectangle, and the rectangles tile the screen below the ribbon. The page cuts that area into one rectangle per item (the larger an item's size factor, the larger its rectangle), trying a few thousand random cuts and keeping the one in which the items fill their rectangles best; a word is then set as large as its rectangle allows and a picture as large as fits. With few items they come out big, with many small. The layout is the same every time the page is opened at a given window size (files are taken in name order, the cuts come from a fixed seed, and the page packs again once the fonts have settled so their load order cannot change it), and is made again when the window is resized. Words and pictures have a white outline (a letter's stroke is 0.2em plus 1pt wide, half of it outside the letter; a picture's border is 0.4rem plus 1pt) and a soft shadow; the one under the pointer comes to the front and grows slightly. A ribbon of text (<code>.chitur-intro</code> in <code>chitur-pitur.html</code>, now placeholder lorem ipsum of about 100 words) is fixed across the top of the screen and stays there; it has the page's black ground with white text, and only a thin white line under it, like the rules on the other pages; the collage starts below it, so the ribbon never covers a phrase. Each word has its own colour, cycling through six lively ones in list order (<code>--pop-1</code> to <code>--pop-6</code> in <code>style.css</code>: blue, green, magenta, turquoise, red, yellow; brighter and more saturated than the muted site palette), a weight from regular to extra-bold (400 to 800), a width between 90% and 110%, and a size factor from 0.55 to 1.65 times the usual, so some phrases are small and light while others are large and heavy. These are worked out from its file name, so the same word always looks the same. Everything else on the page (the home link, the close button, the card text) is regular weight in every state.</p>
 <p>Clicking a word or image fades the page back and opens a card with the item at the top and its details below. The card closes with the &times; button, a click outside it, or Esc. The details are text with the occasional link; links to other sites open in a new tab.</p>
 <p>Each item is one Markdown file in <code>content/chitur-pitur/</code>: a regional word and its explanation, or a picture and its note. The file carries everything, so there is no separate list of words to keep in step with the texts.</p>
 <pre><code>---
@@ -188,12 +188,12 @@ title: नमस्ते
 ---
 "Hello" in Hindi. Write whatever you like here, with [links](about.html)
 and the usual Markdown.</code></pre>
-<p>The <code>title</code> is the word that drifts across the screen, and the text below the line is what the card shows when it is clicked. For a picture, add an <code>image</code> line; the path is relative to the file, and the <code>title</code> then serves as its description. A file with no text shows "nothing has been written yet".</p>
+<p>The <code>title</code> is the word shown in the collage, and the text below the line is what the card shows when it is clicked. For a picture, add an <code>image</code> line; the path is relative to the file, and the <code>title</code> then serves as its description. A file with no text shows "nothing has been written yet".</p>
 <pre><code>---
 title: A street in Pune
 image: ../../assets/img/street.jpg
 ---</code></pre>
-<p>You only add the file. On the live site the page asks GitHub for the list of files in the folder, so a pushed file appears at once. When that is not possible (previewing on your own computer, or GitHub not answering) it reads <code>content/chitur-pitur.json</code> instead, a plain list of file names; run <code>powershell -File update-chitur.ps1</code> to rewrite that list from the folder before previewing locally. Items are not repeated by hand: the page repeats the list itself to fill each row. The words in <code>landing-words.json</code> are only for the landing page; to have one also drift here, give it a file of its own. The layout is in <code>assets/css/style.css</code> (section 12) and the code in <code>assets/js/site.js</code>.</p>
+<p>You only add the file. On the live site the page asks GitHub for the list of files in the folder, so a pushed file appears at once. When that is not possible (previewing on your own computer, or GitHub not answering) it reads <code>content/chitur-pitur.json</code> instead, a plain list of file names; run <code>powershell -File update-chitur.ps1</code> to rewrite that list from the folder before previewing locally. The words in <code>landing-words.json</code> are only for the landing page; to have one also appear here, give it a file of its own. The layout is in <code>assets/css/style.css</code> (section 12) and the code in <code>assets/js/site.js</code>.</p>
 <h3>Readings</h3>
 <figure><img src="img/listing.png" alt="Readings with filter tags"><figcaption>Everything shows by default. One tag filters at a time; click it again to clear. Direct address: readings.html#game.</figcaption></figure>
 <pre><code>&lt;nav class="tabs tabs--filter" data-filter&gt;
@@ -308,9 +308,8 @@ image: ../../assets/img/street.jpg
   <tr><td><code>--font-code</code></td><td>Font for code blocks</td></tr>
   <tr><td><code>--page-max</code></td><td>Page width, 66rem</td></tr>
 </table>
-<h3>Light theme</h3>
-<figure><img src="img/light.png" alt="Post page in the light theme"><figcaption>Chosen by the visitor under about &gt; colophon &gt; theme. Dark is the default.</figcaption></figure>
-<p>Light mode sets <code>data-theme="light"</code> on the <code>&lt;html&gt;</code> element, which swaps the colour variables in <code>:root[data-theme="light"]</code> in <code>style.css</code>. Edit that block to change the light palette; every page follows. Use variables, never fixed colours, in new CSS so both themes work.</p>
+
+<p>There is only the dark theme. Use the colour variables in <code>:root</code> of <code>style.css</code>, never fixed colours, in new CSS, so a colour can be changed in one place.</p>
 <table>
   <tr><th>Variable</th><th>Dark</th><th>Light</th></tr>
   <tr><td><code>--bg</code></td><td>#000000</td><td>#f3ead6 (parchment)</td></tr>
