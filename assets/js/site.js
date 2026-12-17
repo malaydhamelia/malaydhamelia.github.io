@@ -821,7 +821,11 @@
       return b;
     }
 
-    // A small repeatable random generator, so the collage is the same each time the page is opened at a size.
+    // A new random arrangement on every visit; the seed is kept while the page stays open, so resizing the window
+    // or a font arriving late changes the sizes but not the shuffle.
+    var seed = Math.floor(Math.random() * 4294967296);
+
+    // A small repeatable random generator.
     function prng(seed) {
       return function () {
         seed = (seed + 0x6D2B79F5) | 0;
@@ -839,7 +843,7 @@
       var vw = window.innerWidth, vh = window.innerHeight;
       width = vw; height = vh;
       rowsBox.replaceChildren();
-      var BORDER = 8;   // the white border of a picture, in pixels (0.4rem + 1pt)
+      var BORDER = 5;   // the white border of a picture, in pixels (0.32rem - 0.4pt)
       // natural shape of each item: a word is measured at 100px, a picture from its file
       var shape = items.map(function (item) {
         var node = itemNode(item, false);
@@ -876,7 +880,7 @@
       }
       var ribbon = root.querySelector(".chitur-intro");
       var top = ribbon ? Math.ceil(ribbon.getBoundingClientRect().bottom) : 0;   // the items start below the ribbon
-      var rnd = prng(23), best = null, bestScore = -1;
+      var rnd = prng(seed), best = null, bestScore = -1;
       for (var tries = 0; tries < 4000; tries++) {
         var list = shape.slice(), out = [];
         for (var q = list.length - 1; q > 0; q--) { var z = Math.floor(rnd() * (q + 1)), tmp = list[q]; list[q] = list[z]; list[z] = tmp; }
