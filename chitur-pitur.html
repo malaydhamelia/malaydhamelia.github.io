@@ -12,8 +12,8 @@
   <script src="assets/js/prefs.js"></script>
 </head>
 <body>
-  <!-- The items are listed in content/chitur-pitur.json. The details shown when one is clicked
-       are in content/chitur-pitur/ID.md, where ID is the item's "id". -->
+  <!-- Each item is a Markdown file in content/chitur-pitur/. Its title is the word that scrolls by, and its text
+       is what shows when it is clicked. content/chitur-pitur.json lists the files; run update-chitur.ps1 to refresh it. -->
   <main class="chitur" data-chitur="content/chitur-pitur.json" data-details="content/chitur-pitur">
     <h1 class="visually-hidden">chitur-pitur</h1>
     <div class="chitur-rows" aria-label="Words and images drifting sideways. Select one to read about it."></div>

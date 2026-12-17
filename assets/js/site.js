@@ -685,6 +685,8 @@
     var close = root.querySelector(".preview-close");
     var preview = root.querySelector(".landing-preview");
     var current = null, queued = false;
+    var foot = el("p", "landing-note");   // a last paragraph starting with * is set small at the bottom, outside the fitted text
+    pane.appendChild(foot);
 
     // The largest font size at which the whole text fits inside the pane. A bigger size can fit when
     // it wraps into fewer lines, so search downward from the top instead of halving.
@@ -692,6 +694,7 @@
       var s = getComputedStyle(pane);
       var w = pane.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
       var h = pane.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom);
+      if (!foot.hidden) h -= foot.offsetHeight;   // its top margin is auto, so only its own height counts
       if (w <= 0 || h <= 0) return;
       function fits(px) {
         copy.style.fontSize = px + "px";
@@ -760,6 +763,9 @@
     Promise.all([load(url), pickWord()]).then(function (got) {
       var src = got[0].split("{{word}}").join(got[1] || "…");
       copy.innerHTML = parseMarkdown(src);
+      var last = copy.lastElementChild;
+      foot.hidden = !(last && last.tagName === "P" && /^\*\S/.test(last.textContent));
+      if (!foot.hidden) foot.innerHTML = last.innerHTML, last.remove();
       enhance(copy);
       fixImages(copy, url);
       // every different link gets its own colour from the site palette
@@ -796,7 +802,7 @@
     var subject = dialog.querySelector(".chitur-subject");
     var details = dialog.querySelector(".chitur-details");
     var closeButton = dialog.querySelector(".chitur-close");
-    var dir = root.getAttribute("data-details");
+    var dir = root.getAttribute("data-details");   // folder of the Markdown files
     var SPEED = 34;   // pixels per second
     var items = [], byId = {}, rowCount = 0, height = 0, shown = null, trigger = null, closing = 0;
 
@@ -877,16 +883,14 @@
       card.scrollTop = 0;
       closeButton.focus();
 
-      var url = dir + "/" + item.id + ".md";
-      load(url).then(function (src) {
-        if (shown !== item) return;
-        details.innerHTML = render(frontMatter(src).body, "c-");
+      if (item.body.trim()) {
+        details.innerHTML = render(item.body, "c-");
         noteLinks(details);
         enhance(details);
-        fixImages(details, url);
-      }).catch(function () {
-        if (shown === item) details.textContent = "Nothing has been written about this one yet.";
-      });
+        fixImages(details, item.url);
+      } else {
+        details.textContent = "Nothing has been written about this one yet.";
+      }
     }
 
     function close() {
@@ -907,8 +911,35 @@
     dialog.addEventListener("click", function (e) { if (e.target === dialog) close(); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
 
-    load(root.getAttribute("data-chitur")).then(function (text) {
-      items = JSON.parse(text);
+    // Each Markdown file in the folder is one item: its "title" is the word shown in the scrolling list (or, with an
+    // "image" line, the picture is shown instead), and its text is the details. On the live site the folder is
+    // listed through the GitHub API, so adding a file is enough; elsewhere (or if that fails) the names come from
+    // the list file, which update-chitur.ps1 writes.
+    function fileNames() {
+      var fallback = function () { return load(root.getAttribute("data-chitur")).then(JSON.parse); };
+      if (!/\.github\.io$/.test(location.hostname)) return fallback();
+      var api = "https://api.github.com/repos/" + location.hostname.split(".")[0] + "/" + location.hostname + "/contents/" + dir;
+      return fetch(api, { headers: { Accept: "application/vnd.github+json" } }).then(function (res) {
+        if (!res.ok) throw new Error(res.status);
+        return res.json();
+      }).then(function (files) {
+        var names = files.filter(function (f) { return f.type === "file" && /\.md$/i.test(f.name); }).map(function (f) { return f.name; });
+        if (!names.length) throw new Error("empty");
+        return names;
+      }).catch(fallback);
+    }
+    fileNames().then(function (names) {
+      return Promise.all(names.map(function (name) {
+        var url = dir + "/" + name;
+        return load(url).then(function (src) {
+          var fm = frontMatter(src), id = name.replace(/\.md$/i, "");
+          var item = { id: id, url: url, body: fm.body, text: fm.meta.title || id, alt: fm.meta.alt || fm.meta.title || id, type: "word" };
+          if (fm.meta.image) { item.type = "image"; item.src = new URL(fm.meta.image, new URL(url, document.baseURI)).href; }
+          return item;
+        }).catch(function () { return null; });   // a file that cannot be read is skipped
+      }));
+    }).then(function (list) {
+      items = list.filter(Boolean);
       items.forEach(function (item) { byId[item.id] = item; });
       if (!items.length) { rowsBox.textContent = "Nothing here yet."; return; }
       // build once every image is known, so the rows have their real widths

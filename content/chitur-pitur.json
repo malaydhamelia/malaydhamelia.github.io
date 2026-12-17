@@ -1,14 +1,12 @@
 [
-  { "id": "phalana-dhimkana", "type": "word", "text": "फलाना ढिमकाना" },
-  { "id": "attention-analysis", "type": "image", "src": "assets/img/ad-ventura/attention-analysis.png", "alt": "Sample image from the Ad-ventura project" },
-  { "id": "falanu-dhinkanu", "type": "word", "text": "ફલાણું ઢીંકણું" },
-  { "id": "namaste", "type": "word", "text": "नमस्ते" },
-  { "id": "collating", "type": "image", "src": "assets/img/kasa-kaay/collating-12.jpg", "alt": "Sample image from the Kasa kaay project" },
-  { "id": "hyeun-tyeun", "type": "word", "text": "ह्येऊन त्येऊन" },
-  { "id": "vanakkam", "type": "word", "text": "வணக்கம்" },
-  { "id": "moneychangers", "type": "image", "src": "assets/img/ad-ventura/moneychangers1920.jpg", "alt": "Sample image from the Ad-ventura project" },
-  { "id": "chitur-pitur", "type": "word", "text": "chitur-pitur" },
-  { "id": "namaskar", "type": "word", "text": "নমস্কার" },
-  { "id": "sacred-imagination", "type": "image", "src": "assets/img/vyartha/_theSacredImagination.png", "alt": "Sample image from the Vyartha project" },
-  { "id": "namaste-gujarati", "type": "word", "text": "નમસ્તે" }
+  "attention-analysis.md",
+  "chitur-pitur.md",
+  "collating.md",
+  "falanu-dhinkanu.md",
+  "hyeun-tyeun.md",
+  "phalana-dhimkana.md", 
+  "achar-kuchar.md",
+  "matter.md", 
+  "chapter.md", 
+  "nang.md"
 ]
