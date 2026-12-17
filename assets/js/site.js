@@ -806,6 +806,15 @@
     var SPEED = 34;   // pixels per second
     var items = [], byId = {}, rowCount = 0, height = 0, shown = null, trigger = null, closing = 0;
 
+    // every phrase has its own colour, and its own weight (semi-bold to bold) and width, a little apart from its
+    // neighbours; fixed per item, so each copy of it in the rows looks the same
+    var TONES = ["--pop-1", "--pop-2", "--pop-3", "--pop-4", "--pop-5", "--pop-6"];   // brighter than the site palette
+    function look(node, item) {
+      node.style.setProperty("--tone", "var(" + TONES[item.n % TONES.length] + ")");
+      node.style.fontWeight = item.weight;
+      node.style.fontStretch = item.width + "%";
+    }
+
     function itemNode(item, hidden) {
       var b = el("button", "chitur-item chitur-" + item.type);
       b.type = "button";
@@ -819,6 +828,7 @@
         b.setAttribute("aria-label", item.alt || item.id);
       } else {
         b.textContent = item.text;
+        look(b, item);
       }
       if (hidden) { b.tabIndex = -1; b.setAttribute("aria-hidden", "true"); }
       return b;
@@ -871,7 +881,9 @@
         img.alt = item.alt || "";
         subject.appendChild(img);
       } else {
-        subject.appendChild(el("p", "chitur-big", item.text));
+        var big = el("p", "chitur-big", item.text);
+        look(big, item);
+        subject.appendChild(big);
       }
       details.textContent = "";
       dialog.setAttribute("aria-label", item.type === "image" ? (item.alt || item.id) : item.text);
@@ -940,7 +952,14 @@
       }));
     }).then(function (list) {
       items = list.filter(Boolean);
-      items.forEach(function (item) { byId[item.id] = item; });
+      items.forEach(function (item, n) {
+        var h = 0;
+        for (var c = 0; c < item.id.length; c++) h = (h * 31 + item.id.charCodeAt(c)) >>> 0;
+        item.n = n;
+        item.weight = 600 + (h % 101);          // 600 to 700
+        item.width = 90 + ((h >>> 7) % 21);     // 90% to 110%
+        byId[item.id] = item;
+      });
       if (!items.length) { rowsBox.textContent = "Nothing here yet."; return; }
       // build once every image is known, so the rows have their real widths
       return Promise.all(items.filter(function (i) { return i.type === "image"; }).map(function (i) {

@@ -39,6 +39,13 @@
   --magenta: #b494b8;
   --cyan: #82bab2;
   --red: #cc7f78;
+  /* livelier colours for the chitur-pitur words (the palette above is deliberately muted) */
+  --pop-1: #38b6ff;
+  --pop-2: #5be35f;
+  --pop-3: #ff4fd8;
+  --pop-4: #19e3d0;
+  --pop-5: #ff5748;
+  --pop-6: #ffd23a;
 
   --accent: var(--sky);
 
@@ -85,6 +92,12 @@
   --magenta: #7d4f85;
   --cyan: #2f7f74;
   --red: #a8453d;
+  --pop-1: #0a74cc;
+  --pop-2: #139a22;
+  --pop-3: #c4189f;
+  --pop-4: #00968c;
+  --pop-5: #d62a1a;
+  --pop-6: #c47600;
 }
 
 /* Colour helpers: set --accent on any element and its children follow it */
@@ -521,9 +534,9 @@ button.day:hover { box-shadow: inset 0 0 0 2px var(--fg); }
 @keyframes chitur-drift { to { transform: translateX(-50%); } }
 .chitur-item { flex: none; display: block; height: var(--item-h); margin: 0 calc(var(--row-h) * 0.3) 0 0; padding: 0; border: 0; background: none; color: var(--fg); font: inherit; cursor: pointer; }
 .chitur-item img { display: block; height: 100%; width: auto; max-width: none; }
-.chitur-word { font-family: var(--font-anek); font-weight: 400; font-size: calc(var(--item-h) * 0.8); line-height: var(--item-h); white-space: nowrap; }
+.chitur-word { font-family: var(--font-anek); font-weight: 650; color: var(--tone, var(--fg)); font-size: calc(var(--item-h) * 0.8); line-height: var(--item-h); white-space: nowrap; }
 .chitur-item:focus-visible { outline: var(--rule) solid var(--accent); outline-offset: 4px; }
-.chitur-word:hover, .chitur-word:focus-visible { color: var(--accent); }
+.chitur-word:hover, .chitur-word:focus-visible { text-decoration: underline; text-decoration-thickness: 0.05em; text-underline-offset: 0.1em; }
 .chitur-item img:hover { outline: var(--rule) solid var(--accent); outline-offset: 4px; }
 @media (hover: hover) { .chitur-row:hover .chitur-track { animation-play-state: paused; } }
 .chitur-open .chitur-track { animation-play-state: paused; }
@@ -541,10 +554,10 @@ button.day:hover { box-shadow: inset 0 0 0 2px var(--fg); }
 .chitur-close:hover { background: var(--fg); color: var(--bg); }
 .chitur-subject { margin: 0 0 var(--space-2); padding-right: var(--space-4); }
 .chitur-subject img { display: block; max-width: 100%; max-height: 40vh; max-height: 40dvh; height: auto; border: var(--rule) solid var(--line); }
-.chitur-big { margin: 0; font-family: var(--font-anek); font-weight: 400; font-size: clamp(2rem, 8vw, 3.5rem); line-height: 1.2; overflow-wrap: anywhere; }
+.chitur-big { margin: 0; font-family: var(--font-anek); font-weight: 650; color: var(--tone, var(--fg)); font-size: clamp(2rem, 8vw, 3.5rem); line-height: 1.2; overflow-wrap: anywhere; }
 .chitur-details { font-family: var(--font-serif); font-size: var(--text-read); line-height: var(--read-leading); overflow-wrap: break-word; }
-/* everything on this page is regular weight, in every state (hover, focus, open) */
-.chitur, .chitur *, .chitur-home, .chitur-home:hover, .chitur-dialog, .chitur-dialog *, .chitur-dialog *:hover, .chitur-dialog *:focus-visible { font-weight: 400 !important; }
+/* the words are semi-bold to bold, set per item in site.js; everything else on this page is regular weight, in every state */
+.chitur *:not(.chitur-word), .chitur-home, .chitur-home:hover, .chitur-dialog *:not(.chitur-big), .chitur-dialog *:not(.chitur-big):hover { font-weight: 400 !important; }
 .chitur-details > :first-child { margin-top: 0; }
 .chitur-details > :last-child { margin-bottom: 0; }
 .chitur-details a { color: var(--accent); text-decoration: underline; text-underline-offset: 0.15em; }
