@@ -1,10 +1,21 @@
-// Writes busy.json: how many calendar events you have on each day.
-// Counts only. Event titles, times, attendees and links are never written.
+// Writes busy.json: how many calendar events you have on each day, and how loaded the day is.
+// Counts and hours only. Event titles, times, attendees and links are never written.
+//
+// "days"  events per day.
+// "load"  hours per day: meetings + preparation + work.
+// "parts" the same hours split as [meetings, preparation, work], so a visitor can see what the day is made of.
+// Which is which is read from the event title (the title itself is never published):
+//   starts with "prep"            preparation
+//   starts with "work" or "focus" work
+//   anything else                 a meeting
+// On top of that, every hour of meetings adds PREP_PER_MEETING_HOUR of preparation (default 0.5).
+// A timed event counts on the day it starts, up to 12 hours. All-day events count as events, not as hours.
 //
 // Needs these environment variables (set as GitHub Actions secrets):
 //   GOOGLE_SERVICE_ACCOUNT_JSON  full contents of the service account key file
 //   CALENDAR_ID                  the email address of the calendar to count
-// Optional: TIMEZONE (default Asia/Kolkata), MONTHS_BACK (12), MONTHS_AHEAD (6), OUT (busy.json)
+// Optional: TIMEZONE (default Asia/Kolkata), MONTHS_BACK (12), MONTHS_AHEAD (6), OUT (busy.json),
+//           PREP_PER_MEETING_HOUR (0.5)
 
 import { createSign } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -14,6 +25,7 @@ const TIMEZONE = process.env.TIMEZONE || 'Asia/Kolkata';
 const MONTHS_BACK = Number(process.env.MONTHS_BACK || 12);
 const MONTHS_AHEAD = Number(process.env.MONTHS_AHEAD || 6);
 const OUT = process.env.OUT || 'busy.json';
+const PREP_PER_MEETING_HOUR = Number(process.env.PREP_PER_MEETING_HOUR ?? 0.5);
 
 const dayFmt = new Intl.DateTimeFormat('en-US', { timeZone: TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
 
@@ -65,6 +77,34 @@ export function countDays(events, from, to) {
     }
   }
   return counts;
+}
+
+// events: as for countDays. Returns { "YYYY-MM-DD": [meetingHours, prepHours, workHours] } for days with any load.
+export function loadDays(events, from, to, prepPerMeetingHour = PREP_PER_MEETING_HOUR) {
+  const raw = {};
+  for (const e of events) {
+    if (!e || e.status === 'cancelled') continue;
+    if (e.eventType === 'workingLocation' || e.eventType === 'birthday') continue;
+    if (Array.isArray(e.attendees) && e.attendees.some((a) => a && a.self && a.responseStatus === 'declined')) continue;
+    if (!(e.start && e.start.dateTime)) continue;   // all-day events carry no hours
+    const a = new Date(e.start.dateTime);
+    const b = e.end && e.end.dateTime ? new Date(e.end.dateTime) : a;
+    if (Number.isNaN(a.getTime()) || Number.isNaN(b.getTime())) continue;
+    const day = dayOf(a);
+    if (day < from || day > to) continue;
+    const hours = Math.min(12, Math.max(0, (b - a) / 36e5));
+    const title = String(e.summary || '').trim().toLowerCase();
+    const slot = /^prep/.test(title) ? 1 : /^(work|focus)/.test(title) ? 2 : 0;
+    (raw[day] = raw[day] || [0, 0, 0])[slot] += hours;
+  }
+  const half = (h) => Math.round(h * 2) / 2;   // to the nearest half hour
+  const out = {};
+  for (const day of Object.keys(raw).sort()) {
+    const [meet, prep, work] = raw[day];
+    const parts = [half(meet), half(prep + meet * prepPerMeetingHour), half(work)];
+    if (parts[0] + parts[1] + parts[2] > 0) out[day] = parts;
+  }
+  return out;
 }
 
 function die(msg) {
@@ -148,12 +188,15 @@ async function main() {
   const token = await getAccessToken(creds);
   const events = await fetchEvents(token, calendarId, timeMin, timeMax);
   const counts = countDays(events, from, to);
+  const parts = loadDays(events, from, to);
+  const load = {};
+  for (const k of Object.keys(parts)) load[k] = parts[k][0] + parts[k][1] + parts[k][2];
 
   const days = {};
   for (const k of Object.keys(counts).sort()) days[k] = counts[k];
 
   // `updated` is a date only, so a run that finds nothing new produces an identical file and no commit.
-  const out = { updated: dayOf(new Date()), timeZone: TIMEZONE, from, to, days };
+  const out = { updated: dayOf(new Date()), timeZone: TIMEZONE, from, to, days, load, parts };
   const text = JSON.stringify(out, null, 1) + '\n';
   if (existsSync(OUT) && readFileSync(OUT, 'utf8') === text) {
     console.log(`${OUT} is already up to date.`);

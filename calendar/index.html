@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>calendar</title>
-<meta name="description" content="How busy each day is, month by month.">
+<meta name="description" content="How loaded each day is, and a way to book a time.">
 <link rel="stylesheet" href="../assets/css/style.css">
   <script src="../assets/js/prefs.js"></script>
 </head>
@@ -22,7 +22,7 @@
       <button id="prev" class="btn" type="button" aria-label="Previous month">prev</button>
       <button id="today" class="btn" type="button">today</button>
       <button id="next" class="btn" type="button" aria-label="Next month">next</button>
-      <button id="refresh" class="btn" type="button" aria-label="Reload the latest counts">reload</button>
+      <button id="refresh" class="btn" type="button" aria-label="Reload the latest figures">reload</button>
     </div>
   </header>
 
@@ -38,22 +38,30 @@
     <div id="grid" class="calendar busy"></div>
   </div>
 
-  <div class="legend" aria-label="Events per day">
-    <span>Fewer</span>
-    <span class="legend-key heat-0">0</span><span class="legend-key heat-1">1</span><span class="legend-key heat-2">2</span><span class="legend-key heat-3">3</span><span class="legend-key heat-4">4–5</span><span class="legend-key heat-5">6+</span>
-    <span>More</span>
-    <span>events per day</span>
-  </div>
+  <div id="legend" class="legend" aria-label="How loaded a day is"></div>
 
   <section id="detail" class="day-detail" aria-live="polite"></section>
+
+  <!-- booking: the appointment page address is set in content/schedule.json -->
+  <section id="book" class="book" aria-labelledby="bookTitle">
+    <h2 id="bookTitle">book a time</h2>
+    <p id="bookNote"></p>
+    <div id="soon" class="soon"></div>
+    <div id="bookFrame"></div>
+  </section>
+
   <p id="foot" class="calendar-foot"></p>
 </main>
 </div>
 
 <script>
 (function () {
-  // The page reads busy.json from the same folder. A GitHub Action keeps that file up to date.
-  var DATA_URL = '/busy.json';
+  // The figures come from busy.json, which a GitHub Action keeps up to date from the calendar.
+  // Only counts and hours are published, never titles, times or people.
+  // For testing, ?data=/some-file.json reads another file from this site instead.
+  var wanted = new URLSearchParams(location.search).get('data');
+  var DATA_URL = wanted && wanted.charAt(0) === '/' && wanted.charAt(1) !== '/' ? wanted : '/busy.json';
+  var SETTINGS_URL = '../content/schedule.json';
 
   var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   var WEEKDAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -69,10 +77,16 @@
   function pad(n) { return String(n).padStart(2, '0'); }
   function key(y, m, d) { return y + '-' + pad(m + 1) + '-' + pad(d); }
   function parseKey(k) { var p = k.split('-').map(Number); return { y: p[0], m: p[1] - 1, d: p[2] }; }
+  function addDays(k, n) {
+    var p = parseKey(k), t = new Date(Date.UTC(p.y, p.m, p.d + n));
+    return key(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate());
+  }
   function daysInMonth(y, m) { return new Date(Date.UTC(y, m + 1, 0)).getUTCDate(); }
   function dow(y, m, d) { return new Date(Date.UTC(y, m, d)).getUTCDay(); }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
   function fmtKey(k) { var p = parseKey(k); return p.d + ' ' + MONTHS[p.m].slice(0, 3) + ' ' + p.y; }
+  function fmtShort(k) { var p = parseKey(k); return WEEKDAYS[dow(p.y, p.m, p.d)].slice(0, 3) + ' ' + p.d + ' ' + MONTHS[p.m].slice(0, 3); }
+  function hrs(h) { return (Math.round(h * 10) / 10) + ' h'; }
 
   // Time zone: the one in busy.json once loaded, else the browser's.
   var tz, dayFmt;
@@ -98,15 +112,60 @@
   var np = parseKey(nowKey);
   var state = { y: np.y, m: np.m, selected: nowKey, data: null, loading: false, error: null };
 
-  function level(n) { return n <= 0 ? 0 : n <= 3 ? n : n <= 5 ? 4 : 5; }
+  // How a day is described. content/schedule.json can replace all of this.
+  var settings = {
+    bookingUrl: '',
+    limits: [0.5, 2, 4, 6, 8],
+    levels: [
+      { name: 'free', note: 'Little or nothing is planned.' },
+      { name: 'light', note: 'A few commitments, with plenty of room.' },
+      { name: 'moderate', note: 'A steady day.' },
+      { name: 'full', note: 'Most of the day is taken.' },
+      { name: 'heavy', note: 'A lot is planned, including preparation.' },
+      { name: 'overloaded', note: 'More than a day can hold.' }
+    ]
+  };
 
   // ---- Data ------------------------------------------------------------------
   function hasRange() { return !!(state.data && state.data.from && state.data.to); }
   function covered(k) { return hasRange() && k >= state.data.from && k <= state.data.to; }
   function countOf(k) { var v = state.data && state.data.days && state.data.days[k]; return typeof v === 'number' ? v : 0; }
+  // Hours need the newer busy.json; with an older one the page falls back to counting events.
+  function hasHours() { return !!(state.data && state.data.load && typeof state.data.load === 'object'); }
+  function hoursOf(k) { var v = hasHours() && state.data.load[k]; return typeof v === 'number' ? v : 0; }
+  function partsOf(k) {
+    var v = hasHours() && state.data.parts && state.data.parts[k];
+    return Array.isArray(v) && v.length === 3 ? v : null;
+  }
   function monthOutside(y, m) {
     if (!hasRange()) return false;
     return key(y, m, daysInMonth(y, m)) < state.data.from || key(y, m, 1) > state.data.to;
+  }
+
+  // 0 (lightest) to 5 (heaviest)
+  function level(k) {
+    if (hasHours()) {
+      var h = hoursOf(k), lim = settings.limits;
+      for (var i = 0; i < lim.length; i++) if (h < lim[i]) return i;
+      return lim.length;
+    }
+    var n = countOf(k);
+    return n <= 0 ? 0 : n <= 3 ? n : n <= 5 ? 4 : 5;
+  }
+  function levelName(l) { return (settings.levels[l] || {}).name || String(l); }
+  function levelNote(l) { return (settings.levels[l] || {}).note || ''; }
+
+  async function loadSettings() {
+    try {
+      var res = await fetch(SETTINGS_URL, { cache: 'no-cache' });
+      if (!res.ok) return;
+      var j = await res.json();
+      if (j && typeof j === 'object') {
+        if (typeof j.bookingUrl === 'string') settings.bookingUrl = j.bookingUrl.trim();
+        if (Array.isArray(j.limits) && j.limits.length === 5 && j.limits.every(function (x) { return typeof x === 'number'; })) settings.limits = j.limits;
+        if (Array.isArray(j.levels) && j.levels.length === 6) settings.levels = j.levels;
+      }
+    } catch (e) { /* the built-in wording is used */ }
   }
 
   async function loadData() {
@@ -132,14 +191,16 @@
     if (state.error) {
       isErr = true; act = true;
       msg = state.error.code === 'http' && state.error.status === 404
-        ? 'The counts file (busy.json) wasn’t found next to this page.'
-        : 'Couldn’t load the calendar counts.';
+        ? 'The figures file (busy.json) wasn’t found.'
+        : 'Couldn’t load the figures.';
     } else if (state.loading && !state.data) {
       msg = 'Loading…';
     } else if (state.data && !hasRange()) {
       msg = 'No data yet. Run the “Update calendar counts” workflow once from the Actions tab of the repository.';
     } else if (state.data && monthOutside(state.y, state.m)) {
-      msg = 'No data for this month. Counts cover ' + fmtKey(state.data.from) + ' to ' + fmtKey(state.data.to) + '.';
+      msg = 'No data for this month. Figures cover ' + fmtKey(state.data.from) + ' to ' + fmtKey(state.data.to) + '.';
+    } else if (state.data && !hasHours()) {
+      msg = 'Showing the number of events only. Hours of meetings, preparation and work appear after the next update of the figures.';
     }
     $('status').hidden = !msg;
     $('status').classList.toggle('status--error', isErr);
@@ -152,18 +213,28 @@
     $('mYear').textContent = String(state.y);
   }
 
+  function renderLegend() {
+    var box = $('legend');
+    box.textContent = '';
+    box.appendChild(el('span', null, 'lighter'));
+    for (var l = 0; l <= 5; l++) box.appendChild(el('span', 'legend-key heat-' + l, levelName(l)));
+    box.appendChild(el('span', null, 'heavier'));
+    box.appendChild(el('span', null, hasHours() ? '(hours of meetings, preparation and work in a day)' : '(events in a day)'));
+  }
+
   function renderStats() {
     var s = $('stats');
     s.textContent = '';
     if (!hasRange() || monthOutside(state.y, state.m)) return;
-    var n = daysInMonth(state.y, state.m), total = 0, active = 0, best = null, bestN = 0;
+    var n = daysInMonth(state.y, state.m), total = 0, busy = 0, best = null, bestV = 0, heavy = 0;
     for (var d = 1; d <= n; d++) {
       var k = key(state.y, state.m, d);
       if (!covered(k)) continue;
-      var c = countOf(k);
-      total += c;
-      if (c > 0) active++;
-      if (c > bestN) { bestN = c; best = d; }
+      var v = hasHours() ? hoursOf(k) : countOf(k);
+      total += v;
+      if (v > 0) busy++;
+      if (v > bestV) { bestV = v; best = d; }
+      if (level(k) >= 4) heavy++;
     }
     function stat(parts) {
       var span = document.createElement('span');
@@ -172,10 +243,10 @@
     }
     function txt(t) { return document.createTextNode(t); }
     function b(t) { return el('b', null, t); }
-    if (total === 0) { stat([txt('No events this month')]); return; }
-    stat([b(String(total)), txt(total === 1 ? ' event' : ' events')]);
-    stat([b(String(active)), txt(active === 1 ? ' busy day' : ' days with events')]);
-    stat([txt('Busiest '), b(WEEKDAYS[dow(state.y, state.m, best)].slice(0, 3) + ' ' + best), txt(' · ' + bestN)]);
+    if (total === 0) { stat([txt(hasHours() ? 'Nothing planned this month' : 'No events this month')]); return; }
+    stat([b(hasHours() ? hrs(total) : String(total)), txt(hasHours() ? ' planned' : (total === 1 ? ' event' : ' events'))]);
+    stat([b(String(heavy)), txt(heavy === 1 ? ' heavy day' : ' heavy days')]);
+    stat([txt('Busiest '), b(WEEKDAYS[dow(state.y, state.m, best)].slice(0, 3) + ' ' + best), txt(' · ' + (hasHours() ? hrs(bestV) : bestV))]);
   }
 
   function renderGrid() {
@@ -190,16 +261,16 @@
       grid.appendChild(padEl);
     }
     for (var d = 1; d <= n; d++) {
-      var k = key(y, m, d);
-      var has = covered(k), c = has ? countOf(k) : 0;
+      var k = key(y, m, d), has = covered(k), l = has ? level(k) : 0;
+      var v = has ? (hasHours() ? hoursOf(k) : countOf(k)) : 0;
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'day ' + (has ? 'heat-' + level(c) : 'day--off') + (k === nowKey ? ' day--today' : '') + (k === state.selected ? ' day--selected' : '');
+      b.className = 'day ' + (has ? 'heat-' + l : 'day--off') + (k === nowKey ? ' day--today' : '') + (k === state.selected ? ' day--selected' : '');
       b.dataset.day = k;
       b.setAttribute('aria-pressed', k === state.selected ? 'true' : 'false');
-      b.setAttribute('aria-label', d + ' ' + MONTHS[m] + (k === nowKey ? ', today' : '') + ', ' + (!state.data ? 'loading' : !has ? 'no data' : c === 0 ? 'no events' : plural(c, 'event', 'events')));
+      b.setAttribute('aria-label', d + ' ' + MONTHS[m] + (k === nowKey ? ', today' : '') + ', ' + (!state.data ? 'loading' : !has ? 'no data' : levelName(l)));
       b.appendChild(el('span', null, String(d)));
-      if (has && c > 0) b.appendChild(el('span', 'day-count', String(c)));
+      if (has && v > 0) b.appendChild(el('span', 'day-count', hasHours() ? (Math.round(v * 10) / 10) + 'h' : String(v)));
       grid.appendChild(b);
     }
   }
@@ -208,23 +279,76 @@
     var box = $('detail');
     box.textContent = '';
     var k = state.selected;
-    if (!k) { box.appendChild(el('p', null, 'Select a day to see how busy it is.')); return; }
+    if (!k) { box.appendChild(el('p', null, 'Select a day to see how loaded it is.')); return; }
     var p = parseKey(k);
-    var has = covered(k), c = has ? countOf(k) : 0;
+    var has = covered(k);
     var head = el('div');
     head.appendChild(el('h2', null, WEEKDAYS[dow(p.y, p.m, p.d)] + ', ' + p.d + ' ' + MONTHS[p.m]));
-    if (has) head.appendChild(el('p', 'day-total', c === 0 ? 'No events' : plural(c, 'event', 'events')));
+    if (has) head.appendChild(el('p', 'day-total', levelName(level(k))));
     box.appendChild(head);
-    var hint;
-    if (!state.data) hint = 'The count appears once the data has loaded.';
-    else if (!has) hint = 'No data for this day.';
-    else if (c === 0) hint = 'Nothing scheduled.';
-    else hint = 'Only the number of events is shown. Titles and details are not published.';
-    box.appendChild(el('p', null, hint));
+    if (!state.data) { box.appendChild(el('p', null, 'The figures appear once the data has loaded.')); return; }
+    if (!has) { box.appendChild(el('p', null, 'No data for this day.')); return; }
+    var note = levelNote(level(k));
+    if (note) box.appendChild(el('p', null, note));
+    var parts = partsOf(k);
+    if (parts) {
+      var ul = el('ul', 'day-parts');
+      ul.appendChild(el('li', null, 'meetings: ' + hrs(parts[0]) + (countOf(k) ? ' (' + plural(countOf(k), 'event', 'events') + ' in all)' : '')));
+      ul.appendChild(el('li', null, 'preparation: ' + hrs(parts[1])));
+      ul.appendChild(el('li', null, 'work: ' + hrs(parts[2])));
+      box.appendChild(ul);
+    } else if (countOf(k)) {
+      box.appendChild(el('p', null, plural(countOf(k), 'event', 'events') + '.'));
+    }
+    box.appendChild(el('p', null, 'Only totals are shown. Titles, times and people are not published.'));
+  }
+
+  // The lightest days in the next two weeks, as a hint for when to ask for a meeting.
+  function renderBook() {
+    var url = settings.bookingUrl;
+    $('bookNote').textContent = url
+      ? 'Pick a free slot below. The days that are lighter on the calendar above are the easier ones to ask for.'
+      : 'Booking is not switched on yet.';
+    var soon = $('soon');
+    soon.textContent = '';
+    if (hasRange()) {
+      var days = [], today = nowKey;
+      for (var i = 1; i <= 14; i++) {
+        var k = addDays(today, i), wd = parseKey(k);
+        var w = dow(wd.y, wd.m, wd.d);
+        if (w === 0 || w === 6 || !covered(k)) continue;
+        days.push({ k: k, v: hasHours() ? hoursOf(k) : countOf(k), l: level(k) });
+      }
+      days.sort(function (a, b) { return a.v - b.v || (a.k < b.k ? -1 : 1); });
+      if (days.length) {
+        soon.appendChild(el('span', 'soon-label', 'lightest weekdays soon: '));
+        days.slice(0, 4).sort(function (a, b) { return a.k < b.k ? -1 : 1; }).forEach(function (d) {
+          var b = el('button', 'btn', fmtShort(d.k) + ' · ' + levelName(d.l));
+          b.type = 'button';
+          b.dataset.pick = d.k;
+          soon.appendChild(b);
+        });
+      }
+    }
+    var frame = $('bookFrame');
+    frame.textContent = '';
+    if (url && /^https:\/\//.test(url)) {
+      var f = el('iframe', 'book-frame');
+      f.src = url;
+      f.title = 'Book a time';
+      f.loading = 'lazy';
+      f.setAttribute('referrerpolicy', 'no-referrer-when-downgrade');
+      frame.appendChild(f);
+      var open = el('a', null, 'open the booking page in its own tab ↗');
+      open.href = url; open.target = '_blank'; open.rel = 'noopener noreferrer';
+      frame.appendChild(el('p', 'book-open')).appendChild(open);
+    }
   }
 
   function renderFoot() {
-    var t = 'Number of calendar events per day.';
+    var t = hasHours()
+      ? 'Hours of meetings, preparation and work per day, to the nearest half hour. Preparation is an estimate added to each meeting, plus any time set aside for it.'
+      : 'Number of calendar events per day.';
     if (state.data && state.data.updated) t += ' Updated ' + fmtKey(state.data.updated) + '.';
     $('foot').textContent = t + ' Times in ' + (tz || 'your local time zone') + '.';
   }
@@ -233,9 +357,11 @@
     nowKey = dayOf(new Date());
     renderHeader();
     renderStatus();
+    renderLegend();
     renderStats();
     renderGrid();
     renderDetail();
+    renderBook();
     renderFoot();
   }
 
@@ -270,7 +396,7 @@
 
   $('grid').addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('.day') : null;
-    if (!b) return;
+    if (!b || !b.dataset.day) return;
     state.selected = b.dataset.day;
     $('grid').querySelectorAll('.day').forEach(function (x) {
       var on = x === b;
@@ -278,6 +404,16 @@
       x.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     renderDetail();
+  });
+
+  // choosing one of the suggested days shows it in the month grid
+  $('soon').addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-pick]') : null;
+    if (!b) return;
+    var p = parseKey(b.dataset.pick);
+    state.y = p.y; state.m = p.m; state.selected = b.dataset.pick;
+    render();
+    $('stage').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
   });
 
   document.addEventListener('keydown', function (e) {
@@ -312,7 +448,7 @@
 
   // ---- Boot --------------------------------------------------------------------
   render();
-  loadData();
+  loadSettings().then(loadData);
 })();
 </script>
 <script src="../assets/js/site.js"></script>

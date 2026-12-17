@@ -9,3 +9,4 @@ Before my doctoral studies, I have been an interaction designer, design research
 I am most prompt with emails (with checking emails once every hour). Least on WhatsApp (checking the app once every week). For IM, I use google chat (checks with reasonable frequency within half a day). I might not respond to every email with an email; usually I tend to respond to them with a call or a call/IM requesting to schedule a meeting. 
 
 ## Schedule
+Book using [this calendar webapp](/calendar/index.html). 

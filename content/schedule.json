@@ -1,0 +1,13 @@
+{
+  "_help": "Settings for calendar/index.html. bookingUrl: the address of your Google Calendar appointment schedule (Calendar > Create > Appointment schedule > Share > Booking page / Embed). Leave it empty until you have one. levels: how a day is described, from lightest to heaviest; write the notes in your own words. limits: a day's hours of meetings, preparation and work that end each level (so under 0.5 h is the first level, 0.5 to under 2 h the second, and so on; 8 h or more is the last).",
+  "bookingUrl": "",
+  "limits": [0.5, 2, 4, 6, 8],
+  "levels": [
+    { "name": "free", "note": "Little or nothing is planned." },
+    { "name": "light", "note": "A few commitments, with plenty of room." },
+    { "name": "moderate", "note": "A steady day." },
+    { "name": "full", "note": "Most of the day is taken." },
+    { "name": "heavy", "note": "A lot is planned, including preparation." },
+    { "name": "overloaded", "note": "More than a day can hold." }
+  ]
+}

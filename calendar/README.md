@@ -40,6 +40,18 @@ Repository, then Settings, then Secrets and variables, then Actions, then New re
 ### 5. First run
 Open the Actions tab, choose "Update calendar counts", and click Run workflow. When it finishes (about a minute), `busy.json` is updated and the page shows your counts. After that it refreshes itself every 6 hours.
 
+## How loaded a day is, and booking
+
+`busy.json` also carries `load` (hours per day) and `parts` (hours as `[meetings, preparation, work]`). Only numbers are written. The meaning of an event comes from its title, which stays private: a title starting with `prep` is preparation, `work` or `focus` is work, anything else is a meeting. Each hour of meetings adds an estimated 0.5 h of preparation (set `PREP_PER_MEETING_HOUR` in the workflow's `env` to change it). A timed event counts on the day it starts, up to 12 hours; all-day events add no hours.
+
+`content/schedule.json` sets the wording and the limits (in hours) between the six levels, and the booking address.
+
+### Turn on booking
+1. In Google Calendar choose Create, then Appointment schedule. Set the hours you can be booked, the length of a slot and any buffer.
+2. Open the schedule, choose Share, and copy the booking page address (it starts with `https://calendar.google.com/calendar/appointments/`).
+3. Paste it as `bookingUrl` in `content/schedule.json`. The page embeds it, with a link to open it in its own tab.
+
+Visitors book on Google's page; the event lands in your calendar and the next update of `busy.json` counts it.
 ## Notes
 - The page covers 12 months back and 6 months ahead. Change `MONTHS_BACK` and `MONTHS_AHEAD` in the workflow's `env` section if you want a different range.
 - `busy.json` is public. It contains only dates and counts.

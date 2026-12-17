@@ -102,7 +102,7 @@ About 300 words on the course.</code></pre>
   <tr><td><code>about.html</code></td><td>Four tabs: about (introduction, &quot;know more&quot;, link to elsewhere), colophon (about the website, and font settings), now, bookmarks</td></tr>
   <tr><td><code>work.html</code></td><td>Preamble and five tabs</td></tr>
   <tr><td><code>chitur-pitur.html</code></td><td>Full-screen collage of words and images; click one for its details; one Markdown file per item (linked from the landing page)</td></tr>
-  <tr><td><code>calendar/index.html</code></td><td>Public busy-ness calendar (not linked from the landing page)</td></tr>
+  <tr><td><code>calendar/index.html</code></td><td>Public calendar: how loaded each day is (meetings, preparation, work) and a booking section; settings in <code>content/schedule.json</code> (not linked from the landing page)</td></tr>
   <tr><td><code>post.html</code></td><td>Template for every post</td></tr>
   <tr><td><code>project.html</code></td><td>Template for every project</td></tr>
   <tr><td><code>assets/css/style.css</code></td><td>All styling</td></tr>
@@ -241,7 +241,11 @@ image: ../../assets/img/street.jpg
 &lt;div class="prose" data-markdown="content/projects"&gt;&lt;/div&gt;</code></pre>
 
 <h3>Calendar</h3>
-<figure><img src="img/calendar.png" alt="Calendar page"><figcaption>Counts come from busy.json at the root of the published site.</figcaption></figure>
+<figure><img src="img/calendar.png" alt="Calendar page"><figcaption>Figures come from busy.json at the root of the published site. (The picture shows the earlier version, which counted events.)</figcaption></figure>
+<p>The calendar page tells visitors how loaded each day is, and lets them book a time. It is <code>calendar/index.html</code> (the sign-in page <code>calendar.html</code> at the root is a separate tool that reads a visitor's own Google Calendar and is not used here).</p>
+<p><strong>How loaded a day is.</strong> A GitHub Action (<code>scripts/update-busy.mjs</code>) reads the calendar every hour and writes <code>busy.json</code> with, for each day, the number of events (<code>days</code>), the hours in the day (<code>load</code>) and those hours split into meetings, preparation and work (<code>parts</code>). Only numbers are written, never titles, times or people. Which hours are which is read from the event title: a title starting with <code>prep</code> is preparation, one starting with <code>work</code> or <code>focus</code> is work, and anything else is a meeting. Every hour of meetings also adds half an hour of estimated preparation (<code>PREP_PER_MEETING_HOUR</code> in the workflow, 0.5 by default). A timed event counts on the day it starts, up to 12 hours; all-day events count as events but add no hours. Totals are rounded to the nearest half hour.</p>
+<p>The page shades each day in six levels (<code>heat-0</code> to <code>heat-5</code>), by default under 0.5 h, 0.5 to 2, 2 to 4, 4 to 6, 6 to 8, and 8 h or more, called free, light, moderate, full, heavy and overloaded. Selecting a day shows its level, a sentence about it, and the hours of meetings, preparation and work. Until <code>busy.json</code> carries hours, the page falls back to counting events.</p>
+<p><strong>Wording and booking.</strong> <code>content/schedule.json</code> holds the five limits in hours, the six level names and the sentence for each (write them in your own words), and <code>bookingUrl</code>. The booking section shows the four lightest weekdays of the next two weeks (a click takes you to that day in the grid) and, once <code>bookingUrl</code> is set, embeds that page. Make the address in Google Calendar: Create, then Appointment schedule, set your available hours and durations, then Share and copy the booking page address (a <code>https://calendar.google.com/calendar/appointments/...</code> link). Visitors book there; Google adds the event to your calendar and emails you both, and the next update of <code>busy.json</code> counts it. While <code>bookingUrl</code> is empty the section says booking is not switched on.</p>
 <pre><code>&lt;div class="calendar"&gt;
   &lt;span class="weekday"&gt;Sun&lt;/span&gt; ... seven of these
   &lt;span class="day day--outside"&gt;&lt;/span&gt;
@@ -287,7 +291,8 @@ image: ../../assets/img/street.jpg
   <tr><td><code>.calendar .weekday .day .day-count .event</code></td><td>Month view</td></tr>
   <tr><td><code>.day--outside .day--off .day--today .day--selected</code></td><td>Day states</td></tr>
   <tr><td><code>.heat-0</code> to <code>.heat-5</code></td><td>Busy-ness shading</td></tr>
-  <tr><td><code>.legend .legend-key .status .status--error .day-detail .calendar-foot</code></td><td>Key, messages, selected day, footnote</td></tr>
+  <tr><td><code>.legend .legend-key .status .status--error .day-detail .day-parts .calendar-foot</code></td><td>Key, messages, selected day and its hours, footnote</td></tr>
+  <tr><td><code>.book .soon .book-frame .book-open</code></td><td>Booking section: suggested days, embedded booking page, link to it</td></tr>
 </table>
 
 <h2>6. Colour and type</h2>
