@@ -1,11 +1,13 @@
 /* Applies the visitor's saved font settings before the page paints.
-   Loaded in the head of every page. The settings panel (about > about website)
+   Loaded in the head of every page. The settings panel (about > colophon)
    is built by site.js and calls SitePrefs.write and SitePrefs.apply. */
 (function () {
   "use strict";
   var KEY = "site-prefs";
   var root = document.documentElement;
   var linked = {};
+  // a page shown inside another page (the landing preview) hides its way back home
+  if (window.top !== window) root.classList.add("framed");
 
   function read() {
     try { return JSON.parse(localStorage.getItem(KEY) || "null") || {}; } catch (e) { return {}; }

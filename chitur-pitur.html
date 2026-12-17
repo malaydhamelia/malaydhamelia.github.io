@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>chitur-pitur</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Anek, in every script it comes in (see index.html) -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&family=Anek+Devanagari:wdth,wght@75..125,100..800&family=Anek+Gujarati:wdth,wght@75..125,100..800&family=Anek+Bangla:wdth,wght@75..125,100..800&family=Anek+Gurmukhi:wdth,wght@75..125,100..800&family=Anek+Kannada:wdth,wght@75..125,100..800&family=Anek+Malayalam:wdth,wght@75..125,100..800&family=Anek+Odia:wdth,wght@75..125,100..800&family=Anek+Tamil:wdth,wght@75..125,100..800&family=Anek+Telugu:wdth,wght@75..125,100..800&display=swap">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script src="assets/js/prefs.js"></script>
+</head>
+<body>
+  <!-- The items are listed in content/chitur-pitur.json. The details shown when one is clicked
+       are in content/chitur-pitur/ID.md, where ID is the item's "id". -->
+  <main class="chitur" data-chitur="content/chitur-pitur.json" data-details="content/chitur-pitur">
+    <h1 class="visually-hidden">chitur-pitur</h1>
+    <div class="chitur-rows" aria-label="Words and images drifting sideways. Select one to read about it."></div>
+  </main>
+  <a class="chitur-home" href="index.html">home</a>
+  <div class="chitur-dialog" role="dialog" aria-modal="true" hidden>
+    <div class="chitur-card">
+      <button class="chitur-close" type="button" aria-label="Close">&times;</button>
+      <div class="chitur-subject"></div>
+      <div class="chitur-details"></div>
+    </div>
+  </div>
+  <script src="assets/js/marked.min.js"></script>
+  <script src="assets/js/site.js"></script>
+</body>
+</html>

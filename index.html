@@ -4,18 +4,33 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>malay dhamelia</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Anek, in every script it comes in. Each is a variable font: weight 100-800, width 75-125. The browser downloads only the scripts the text uses. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&family=Anek+Devanagari:wdth,wght@75..125,100..800&family=Anek+Gujarati:wdth,wght@75..125,100..800&family=Anek+Bangla:wdth,wght@75..125,100..800&family=Anek+Gurmukhi:wdth,wght@75..125,100..800&family=Anek+Kannada:wdth,wght@75..125,100..800&family=Anek+Malayalam:wdth,wght@75..125,100..800&family=Anek+Odia:wdth,wght@75..125,100..800&family=Anek+Tamil:wdth,wght@75..125,100..800&family=Anek+Telugu:wdth,wght@75..125,100..800&display=swap">
   <link rel="stylesheet" href="assets/css/style.css">
   <script src="assets/js/prefs.js"></script>
 </head>
 <body>
   <h1 class="visually-hidden">malay dhamelia</h1>
-  <main>
-    <nav class="tiles tiles--full" aria-label="Sections">
-      <a class="tone-green" href="about.html">about</a>
-      <a class="tone-white" href="work.html">work</a>
-      <a class="tone-magenta" href="readings.html">readings</a>
-    </nav>
+  <!-- the text is in content/landing.md -->
+  <main class="landing" data-landing="content/landing.md" data-words="content/landing-words.json">
+    <section class="landing-text" aria-label="Introduction">
+      <div class="landing-copy">
+        <noscript><p><a href="about.html">about</a> · <a href="work.html">work</a> · <a href="readings.html">readings</a></p></noscript>
+      </div>
+    </section>
+    <aside class="landing-preview" aria-label="Preview of a linked page">
+      <div class="preview-bar" hidden>
+        <span class="preview-title"></span>
+        <a class="preview-open" target="_blank" rel="noopener">open &#8599;</a>
+        <button class="preview-close" type="button" aria-label="Close preview">&times;</button>
+      </div>
+      <p class="preview-note" hidden>Some sites do not allow a preview. If this stays blank, use "open".</p>
+      <iframe class="preview-frame" title="Preview" hidden sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms"></iframe>
+    </aside>
   </main>
+  <script src="assets/js/marked.min.js"></script>
   <script src="assets/js/site.js"></script>
 </body>
 </html>

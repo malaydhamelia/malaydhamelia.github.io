@@ -6,7 +6,8 @@
     1. Tokens          5. Page header         9. Project
     2. Base            6. Blog listing       10. Calendar
     3. Grid and page   7. Article            11. Utilities
-    4. Title tiles     8. Margin notes + endnotes
+    4. Landing page    8. Margin notes + endnotes
+   12. Chitur-pitur
    ========================================================================== */
 
 @import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400;1,700&display=swap");
@@ -44,6 +45,8 @@
   --font: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
   --font-serif: "Source Serif 4", Georgia, serif;
   --font-code: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --font-anek: "Anek Latin", "Anek Devanagari", "Anek Gujarati", "Anek Bangla", "Anek Gurmukhi",
+    "Anek Kannada", "Anek Malayalam", "Anek Odia", "Anek Tamil", "Anek Telugu", system-ui, sans-serif;
   --read-leading: 1.65;
   --text-xs: 0.75rem;
   --text-s: 0.85rem;
@@ -63,7 +66,7 @@
 }
 
 /* Light theme: parchment ground, ink text, darker tones for contrast.
-   Chosen by the visitor on about > about website; set by prefs.js. */
+   Chosen by the visitor on about > colophon; set by prefs.js. */
 :root[data-theme="light"] {
   color-scheme: light;
   --bg: #f3ead6;
@@ -171,54 +174,44 @@ a.cell:hover * { color: inherit; }
   text-transform: lowercase;
 }
 
-/* 4. Title tiles ----------------------------------------------------------- */
-/* Section titles; site.js stretches each word to fill its rectangle.
-   .tiles--full is the landing page.                                          */
-.tiles {
+/* 4. Landing page --------------------------------------------------------- */
+/* Two thirds text, one third preview. Wide screens: side by side. Phones and portrait: stacked.
+   site.js sizes the text so it fills its two thirds, whatever its length. */
+.landing {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: minmax(0, 1fr);
-  gap: var(--rule);
-}
-.tiles a {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: var(--tile-gap);
-  min-width: 0;
-  min-height: 0;
-  padding: var(--tile-pad);
-  overflow: hidden;
-  outline: var(--rule) solid var(--line);
-  color: var(--accent);
-  font-weight: 800;
-  line-height: 1.1;
-  text-decoration: none;
-  text-transform: lowercase;
-}
-.tiles a:hover, .tiles a[aria-current="page"] { background: var(--accent); color: var(--bg); }
-.tiles svg { display: block; flex: 1; width: 100%; min-height: 0; fill: currentColor; }
-.tiles text { font-family: var(--font); font-size: 100px; font-weight: 800; }
-
-.tiles--full {
-  --tile-pad: clamp(0.75rem, 2.5vmin, 2rem);
-  --tile-gap: clamp(0.5rem, 2vmin, 1.5rem);
+  grid-template-columns: minmax(0, 66fr) minmax(0, 34fr);
   height: 100vh;
   height: 100dvh;
-  padding: var(--rule);
 }
-/* Landing page. Wide screens: two rows of 9 columns, each tile as wide as its word is long
-   (about 5 + work 4, then readings 9). Phones: one column of three equal tiles. */
-@media (min-width: 641px) {
-  .tiles--full { grid-template-columns: repeat(9, minmax(0, 1fr)); }
-  .tiles--full a:nth-child(1) { grid-column: span 5; }
-  .tiles--full a:nth-child(2) { grid-column: span 4; }
-  .tiles--full a:nth-child(3) { grid-column: span 9; }
+.landing-text {
+  min-width: 0;
+  min-height: 0;
+  padding: clamp(1rem, 3vmin, 2.5rem);
+  overflow-x: hidden;
+  overflow-y: auto;
 }
-@media (max-width: 640px) {
-  .tiles--full { grid-template-columns: minmax(0, 1fr); }
+.landing-copy { font-family: var(--font-anek); font-size: 2rem; font-weight: 400; line-height: 1.25; overflow-wrap: break-word; }
+.landing-copy > * { margin: 0 0 0.5em; font-size: inherit; font-weight: inherit; }
+.landing-copy > :last-child { margin-bottom: 0; }
+.landing-copy strong { font-weight: inherit; }
+.landing-copy em { font-style: normal; font-stretch: 125%; }
+.landing-copy a { color: var(--accent); font-weight: inherit; text-decoration: underline; text-decoration-thickness: 0.06em; text-underline-offset: 0.12em; cursor: pointer; padding: 0.14em 0.08em; margin: -0.14em -0.08em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.landing-copy a:hover, .landing-copy a[aria-current] { background: var(--accent); color: var(--bg); }
+.landing-preview { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.landing-preview.is-open { border-left: var(--rule) solid var(--line); }
+.preview-bar { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); border-bottom: var(--rule) solid var(--line); font-family: var(--font); font-size: var(--text-s); }
+.preview-bar[hidden], .preview-note[hidden], .preview-frame[hidden] { display: none; }
+.preview-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-dim); }
+.preview-close { padding: 0 var(--space-1); border: 0; background: none; color: var(--fg); font: inherit; font-size: var(--text-m); cursor: pointer; }
+.preview-close:hover { background: var(--fg); color: var(--bg); }
+.preview-note { margin: 0; padding: var(--space-1) var(--space-2); border-bottom: var(--rule) solid var(--line); color: var(--fg-dim); font-family: var(--font); font-size: var(--text-xs); }
+.preview-frame { flex: 1; min-height: 0; width: 100%; border: 0; background: var(--bg); }
+@media (max-width: 700px), (orientation: portrait) {
+  .landing { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 66fr) minmax(0, 34fr); }
+  .landing-preview.is-open { border-left: 0; border-top: var(--rule) solid var(--line); }
 }
-/* Posts and projects: small home / section line above the title. Section pages carry "home /" in the title itself. */
+/* A page shown in the landing preview has no use for its way back home. */
+.framed .page-title .home, .framed .page-title .home-sep, .framed .crumb > a:first-child, .framed .crumb > span { display: none; }/* Posts and projects: small home / section line above the title. Section pages carry "home /" in the title itself. */
 .crumb { padding: var(--space-2) var(--space-3); font-family: var(--font); font-size: var(--text-m); font-weight: 700; text-transform: lowercase; color: var(--fg-dim); }
 .crumb a { color: var(--fg-dim); }
 .crumb a:hover { background: var(--fg); color: var(--bg); }
@@ -513,6 +506,51 @@ button.day:hover { box-shadow: inset 0 0 0 2px var(--fg); }
   .day-count { font-size: var(--text-m); }
 }
 
+/* 12. Chitur-pitur ---------------------------------------------------------- */
+/* Rows of words and images drifting sideways, filling the screen. site.js builds the rows and sets
+   --row-h; each row is two identical halves, and the track slides by exactly one half, so it never jumps. */
+.chitur { --row-h: 160px; --item-h: calc(var(--row-h) * 0.82); position: fixed; inset: 0; overflow: hidden; background: var(--bg); }
+.chitur-rows { display: flex; flex-direction: column; height: 100%; }
+.chitur-row { flex: 1; min-height: 0; display: flex; align-items: center; overflow: hidden; }
+.chitur-track { display: flex; align-items: center; width: max-content; animation: chitur-drift 120s linear infinite; will-change: transform; }
+.chitur-row:nth-child(even) .chitur-track { animation-direction: reverse; }
+.chitur-half { display: flex; align-items: center; flex: none; }
+@keyframes chitur-drift { to { transform: translateX(-50%); } }
+.chitur-item { flex: none; display: block; height: var(--item-h); margin: 0 calc(var(--row-h) * 0.3) 0 0; padding: 0; border: 0; background: none; color: var(--fg); font: inherit; cursor: pointer; }
+.chitur-item img { display: block; height: 100%; width: auto; max-width: none; }
+.chitur-word { font-family: var(--font-anek); font-weight: 400; font-size: calc(var(--item-h) * 0.8); line-height: var(--item-h); white-space: nowrap; }
+.chitur-item:focus-visible { outline: var(--rule) solid var(--accent); outline-offset: 4px; }
+.chitur-word:hover, .chitur-word:focus-visible { color: var(--accent); }
+.chitur-item img:hover { outline: var(--rule) solid var(--accent); outline-offset: 4px; }
+@media (hover: hover) { .chitur-row:hover .chitur-track { animation-play-state: paused; } }
+.chitur-open .chitur-track { animation-play-state: paused; }
+.chitur-home { position: fixed; top: var(--space-1); left: var(--space-1); z-index: 5; padding: 0.25rem var(--space-1); background: var(--bg); border: var(--rule) solid var(--line); color: var(--fg-dim); font-family: var(--font); font-size: var(--text-s); text-transform: lowercase; text-decoration: none; }
+.chitur-home:hover { background: var(--fg); color: var(--bg); }
+.framed .chitur-home { display: none; }
+
+.chitur-dialog { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: var(--space-2); background: rgba(0, 0, 0, 0.74); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; transition: opacity 0.3s ease; }
+:root[data-theme="light"] .chitur-dialog { background: rgba(243, 234, 214, 0.8); }
+.chitur-dialog[hidden] { display: none; }
+.chitur-dialog.is-open { opacity: 1; }
+.chitur-card { position: relative; width: min(42rem, 100%); max-height: 88vh; max-height: 88dvh; overflow-y: auto; padding: var(--space-3); background: var(--bg); border: var(--rule) solid var(--line); transform: translateY(1rem); transition: transform 0.3s ease; }
+.chitur-dialog.is-open .chitur-card { transform: none; }
+.chitur-close { position: absolute; top: var(--space-1); right: var(--space-1); padding: 0 var(--space-1); border: 0; background: none; color: var(--fg); font: inherit; font-size: var(--text-l); line-height: 1.4; cursor: pointer; }
+.chitur-close:hover { background: var(--fg); color: var(--bg); }
+.chitur-subject { margin: 0 0 var(--space-2); padding-right: var(--space-4); }
+.chitur-subject img { display: block; max-width: 100%; max-height: 40vh; max-height: 40dvh; height: auto; border: var(--rule) solid var(--line); }
+.chitur-big { margin: 0; font-family: var(--font-anek); font-weight: 400; font-size: clamp(2rem, 8vw, 3.5rem); line-height: 1.2; overflow-wrap: anywhere; }
+.chitur-details { font-family: var(--font-serif); font-size: var(--text-read); line-height: var(--read-leading); overflow-wrap: break-word; }
+/* everything on this page is regular weight, in every state (hover, focus, open) */
+.chitur, .chitur *, .chitur-home, .chitur-home:hover, .chitur-dialog, .chitur-dialog *, .chitur-dialog *:hover, .chitur-dialog *:focus-visible { font-weight: 400 !important; }
+.chitur-details > :first-child { margin-top: 0; }
+.chitur-details > :last-child { margin-bottom: 0; }
+.chitur-details a { color: var(--accent); text-decoration: underline; text-underline-offset: 0.15em; }
+.chitur-details a:hover { background: var(--accent); color: var(--bg); }
+@media (prefers-reduced-motion: reduce) {
+  .chitur-track { animation: none; }
+  .chitur-row { overflow-x: auto; }
+  .chitur-dialog, .chitur-card { transition: none; }
+}
 /* 11. Utilities ------------------------------------------------------------ */
 .btn {
   display: inline-block;

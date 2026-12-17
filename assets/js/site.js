@@ -1,5 +1,6 @@
 /* Site behaviour. No build step: everything happens in the browser.
-   - .tiles                  section titles stretched to fill their rectangles
+   - [data-chitur="f.json"]  rows of words and images drifting sideways; a click opens details from Markdown
+   - [data-landing="f.md"]   landing text sized to fill its pane; a link shows its page in the preview
    - [data-tip="text"]       tooltip on any element (Markdown: {word|text})
    - [data-tabs]             tab links that show the matching [data-panel]
    - [data-include="f.md"]   renders one Markdown file inside an ordinary page
@@ -48,52 +49,6 @@
     if (!pool.length) pool = items;
     return pool[Math.floor(Math.random() * pool.length)];
   }
-
-  /* ---------- title tiles ---------- */
-  // One stretched line per word: each SVG's viewBox is the exact ink box of the word.
-  var refitters = [];
-
-  function fitTiles(nav) {
-    var NS = "http://www.w3.org/2000/svg";
-
-    function run() {
-      var stack = getComputedStyle(document.documentElement).getPropertyValue("--font").trim() || "monospace";
-      var font = "800 100px " + stack;
-      var ready = document.fonts ? document.fonts.load(font) : Promise.resolve();
-      ready.catch(function () {}).then(function () {
-        var ctx = document.createElement("canvas").getContext("2d");
-        ctx.font = font;
-        nav.querySelectorAll("a").forEach(function (a) {
-          if (!a.dataset.text) a.dataset.text = a.textContent.trim().replace(/\s+/g, " ");
-          var text = a.dataset.text;
-          a.setAttribute("aria-label", a.dataset.label || text);
-          a.replaceChildren.apply(a, text.toLowerCase().split(" ").map(function (word) {
-            var m = ctx.measureText(word);
-            var svg = document.createElementNS(NS, "svg");
-            svg.setAttribute("viewBox", [
-              -m.actualBoundingBoxLeft,
-              -m.actualBoundingBoxAscent,
-              m.actualBoundingBoxLeft + m.actualBoundingBoxRight,
-              m.actualBoundingBoxAscent + m.actualBoundingBoxDescent
-            ].join(" "));
-            svg.setAttribute("preserveAspectRatio", "none");
-            svg.setAttribute("aria-hidden", "true");
-            var t = document.createElementNS(NS, "text");
-            t.textContent = word;
-            svg.appendChild(t);
-            return svg;
-          }));
-        });
-      });
-    }
-    refitters.push(run);
-    run();
-  }
-
-  // measure again whenever a font arrives or the visitor changes their settings
-  function refitAll() { refitters.forEach(function (run) { run(); }); }
-  document.addEventListener("prefs-changed", refitAll);
-  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", refitAll);
 
   /* ---------- tooltips ---------- */
   function tooltips() {
@@ -347,9 +302,6 @@
         hero.src = new URL(meta.hero, new URL(url, location.href)).href;
         hero.hidden = false;
       }
-
-      var current = meta.category && document.querySelector('.tiles a[href="' + meta.category + '.html"]');
-      if (current) current.setAttribute("aria-current", "page");
     }).catch(function (err) { fail(target, err); });
   }
 
@@ -720,12 +672,269 @@
     }).catch(function (err) { fail(list, err); });
   }
 
+  /* ---------- landing page ---------- */
+  // The text fills its pane, whatever its length. A click on one of its links shows that page in the preview pane.
+  function landing(root) {
+    var pane = root.querySelector(".landing-text");
+    var copy = root.querySelector(".landing-copy");
+    var frame = root.querySelector(".preview-frame");
+    var bar = root.querySelector(".preview-bar");
+    var note = root.querySelector(".preview-note");
+    var title = root.querySelector(".preview-title");
+    var open = root.querySelector(".preview-open");
+    var close = root.querySelector(".preview-close");
+    var preview = root.querySelector(".landing-preview");
+    var current = null, queued = false;
+
+    // The largest font size at which the whole text fits inside the pane. A bigger size can fit when
+    // it wraps into fewer lines, so search downward from the top instead of halving.
+    function fit() {
+      var s = getComputedStyle(pane);
+      var w = pane.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+      var h = pane.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom);
+      if (w <= 0 || h <= 0) return;
+      function fits(px) {
+        copy.style.fontSize = px + "px";
+        return copy.scrollHeight <= h && copy.scrollWidth <= w + 1;
+      }
+      var min = 11, step = 0.97, px = h;
+      while (px > min && !fits(px)) px *= step;
+      if (px <= min) {
+        px = min;
+        if (!fits(px)) return;   // a great deal of text: stay small and let the pane scroll
+      }
+      for (var up = px * 1.005; up < px / step; up *= 1.005) if (fits(up)) px = up;
+      copy.style.fontSize = px + "px";
+    }
+    function refit() {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(function () { queued = false; fit(); });
+    }
+
+    function show(a) {
+      if (current) current.removeAttribute("aria-current");
+      current = a;
+      a.setAttribute("aria-current", "page");
+      var label = a.textContent.trim();
+      title.textContent = label;
+      open.href = a.href;
+      frame.title = "Preview: " + label;
+      note.hidden = a.origin === location.origin;   // other sites may refuse to be shown here
+      bar.hidden = false;
+      preview.classList.add("is-open");
+      frame.hidden = false;
+      frame.src = a.href;
+      history.replaceState(null, "", "#" + encodeURIComponent(a.getAttribute("href")));
+    }
+    function hide() {
+      if (current) current.removeAttribute("aria-current");
+      current = null;
+      frame.hidden = true;
+      frame.src = "about:blank";
+      bar.hidden = true;
+      note.hidden = true;
+      preview.classList.remove("is-open");
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+
+    copy.addEventListener("click", function (e) {
+      var a = e.target.closest("a[href]");
+      if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (!/^https?:$/.test(a.protocol) || a.getAttribute("href").charAt(0) === "#") return;
+      e.preventDefault();
+      show(a);
+    });
+    close.addEventListener("click", hide);
+
+    var url = root.getAttribute("data-landing");
+    var wordsUrl = root.getAttribute("data-words");
+    // {{word}} in the text becomes one phrase picked at random from the words file, once per page load
+    function pickWord() {
+      if (!wordsUrl) return Promise.resolve("");
+      return load(wordsUrl).then(function (text) {
+        var words = JSON.parse(text);
+        return words.length ? String(words[Math.floor(Math.random() * words.length)]) : "";
+      }).catch(function () { return ""; });
+    }
+    Promise.all([load(url), pickWord()]).then(function (got) {
+      var src = got[0].split("{{word}}").join(got[1] || "…");
+      copy.innerHTML = parseMarkdown(src);
+      enhance(copy);
+      fixImages(copy, url);
+      // every different link gets its own colour from the site palette
+      var tones = ["--sky", "--green", "--magenta", "--cyan", "--red"], seen = {}, n = 0;
+      copy.querySelectorAll("a[href]").forEach(function (a) {
+        var key = a.getAttribute("href");
+        if (!(key in seen)) seen[key] = n++;
+        a.style.setProperty("--accent", "var(" + tones[seen[key] % tones.length] + ")");
+      });
+      refit();
+      // an address such as index.html#about.html opens that link's preview
+      var want = decodeURIComponent(location.hash.slice(1));
+      if (want) {
+        var links = copy.querySelectorAll("a[href]");
+        for (var i = 0; i < links.length; i++) {
+          if (links[i].getAttribute("href") === want) { show(links[i]); break; }
+        }
+      }
+    }).catch(function (err) { fail(copy, err); refit(); });
+
+    if (window.ResizeObserver) new ResizeObserver(refit).observe(pane);
+    else window.addEventListener("resize", refit);
+    if (document.fonts) {
+      document.fonts.ready.then(refit);
+      document.fonts.addEventListener("loadingdone", refit);
+    }
+  }
+  /* ---------- chitur-pitur ---------- */
+  // Rows of words and images drifting sideways, filling the screen. A click opens the Markdown written for that item.
+  function chitur(root) {
+    var rowsBox = root.querySelector(".chitur-rows");
+    var dialog = document.querySelector(".chitur-dialog");
+    var card = dialog.querySelector(".chitur-card");
+    var subject = dialog.querySelector(".chitur-subject");
+    var details = dialog.querySelector(".chitur-details");
+    var closeButton = dialog.querySelector(".chitur-close");
+    var dir = root.getAttribute("data-details");
+    var SPEED = 34;   // pixels per second
+    var items = [], byId = {}, rowCount = 0, height = 0, shown = null, trigger = null, closing = 0;
+
+    function itemNode(item, hidden) {
+      var b = el("button", "chitur-item chitur-" + item.type);
+      b.type = "button";
+      b.dataset.id = item.id;
+      if (item.type === "image") {
+        var img = el("img");
+        img.src = item.src;
+        img.alt = "";
+        img.draggable = false;
+        b.appendChild(img);
+        b.setAttribute("aria-label", item.alt || item.id);
+      } else {
+        b.textContent = item.text;
+      }
+      if (hidden) { b.tabIndex = -1; b.setAttribute("aria-hidden", "true"); }
+      return b;
+    }
+
+    // one row: every item, starting somewhere different, repeated until it is wider than the screen,
+    // then the whole half copied once so the drift can loop without a seam
+    function buildRow(r, width) {
+      var row = el("div", "chitur-row"), track = el("div", "chitur-track"), half = el("div", "chitur-half");
+      var start = (r * 5) % items.length;
+      var cycle = items.slice(start).concat(items.slice(0, start));
+      track.appendChild(half);
+      row.appendChild(track);
+      rowsBox.appendChild(row);
+      for (var guard = 0; guard < 30 && (guard === 0 || half.offsetWidth < width); guard++) {
+        cycle.forEach(function (item) { half.appendChild(itemNode(item, false)); });
+      }
+      var copy = el("div", "chitur-half");
+      half.childNodes.forEach(function (n) { copy.appendChild(itemNode(byId[n.dataset.id], true)); });
+      track.appendChild(copy);
+    }
+
+    function build() {
+      var vh = window.innerHeight, vw = window.innerWidth;
+      var n = Math.max(3, Math.min(8, Math.round(vh / 170)));
+      rowCount = n;
+      height = vh;
+      root.style.setProperty("--row-h", vh / n + "px");
+      rowsBox.replaceChildren();
+      for (var r = 0; r < n; r++) buildRow(r, vw);
+      pace();
+    }
+
+    // slow, and a little different on each row; measured again when the fonts arrive
+    function pace() {
+      rowsBox.querySelectorAll(".chitur-track").forEach(function (track, r) {
+        var seconds = track.firstChild.offsetWidth / (SPEED * (1 + (r % 3) * 0.15));
+        track.style.animationDuration = Math.max(20, seconds) + "s";
+      });
+    }
+
+    function open(item, from) {
+      clearTimeout(closing);
+      shown = item;
+      trigger = from;
+      subject.replaceChildren();
+      if (item.type === "image") {
+        var img = el("img");
+        img.src = item.src;
+        img.alt = item.alt || "";
+        subject.appendChild(img);
+      } else {
+        subject.appendChild(el("p", "chitur-big", item.text));
+      }
+      details.textContent = "";
+      dialog.setAttribute("aria-label", item.type === "image" ? (item.alt || item.id) : item.text);
+      dialog.hidden = false;
+      root.inert = true;
+      document.documentElement.classList.add("chitur-open");
+      void dialog.offsetWidth;   // so the fade starts from transparent
+      dialog.classList.add("is-open");
+      card.scrollTop = 0;
+      closeButton.focus();
+
+      var url = dir + "/" + item.id + ".md";
+      load(url).then(function (src) {
+        if (shown !== item) return;
+        details.innerHTML = render(frontMatter(src).body, "c-");
+        noteLinks(details);
+        enhance(details);
+        fixImages(details, url);
+      }).catch(function () {
+        if (shown === item) details.textContent = "Nothing has been written about this one yet.";
+      });
+    }
+
+    function close() {
+      if (!shown) return;
+      shown = null;
+      dialog.classList.remove("is-open");
+      root.inert = false;
+      document.documentElement.classList.remove("chitur-open");
+      if (trigger && trigger.isConnected) trigger.focus();
+      closing = setTimeout(function () { dialog.hidden = true; }, 320);
+    }
+
+    rowsBox.addEventListener("click", function (e) {
+      var b = e.target.closest(".chitur-item");
+      if (b && byId[b.dataset.id]) open(byId[b.dataset.id], b);
+    });
+    closeButton.addEventListener("click", close);
+    dialog.addEventListener("click", function (e) { if (e.target === dialog) close(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+
+    load(root.getAttribute("data-chitur")).then(function (text) {
+      items = JSON.parse(text);
+      items.forEach(function (item) { byId[item.id] = item; });
+      if (!items.length) { rowsBox.textContent = "Nothing here yet."; return; }
+      // build once every image is known, so the rows have their real widths
+      return Promise.all(items.filter(function (i) { return i.type === "image"; }).map(function (i) {
+        return new Promise(function (done) { var im = new Image(); im.onload = im.onerror = done; im.src = i.src; });
+      })).then(build);
+    }).catch(function (err) { fail(rowsBox, err); });
+
+    var resizing = 0;
+    window.addEventListener("resize", function () {
+      clearTimeout(resizing);
+      resizing = setTimeout(function () {
+        if (items.length && (Math.abs(window.innerHeight - height) > 60 || rowsBox.firstChild && rowsBox.firstChild.firstChild.firstChild.offsetWidth < window.innerWidth)) build();
+      }, 250);
+    });
+    if (document.fonts) {
+      document.fonts.ready.then(pace);
+      document.fonts.addEventListener("loadingdone", pace);
+    }
+  }
   // links that leave the site, and links inside written content, open in a new tab.
   // Decided at click time, so it also covers text loaded from .md files.
   document.addEventListener("click", function (e) {
     var a = e.target.closest("a[href]");
     if (!a || a.getAttribute("href").charAt(0) === "#" || !/^https?:$/.test(a.protocol)) return;
-    if (a.origin !== location.origin || a.closest(".prose, .detail-blurb, .elsewhere")) {
+    if (a.origin !== location.origin || a.closest(".prose, .detail-blurb, .elsewhere, .chitur-details")) {
       a.target = "_blank";
       a.rel = "noopener";
     }
@@ -733,7 +942,8 @@
 
   tooltips();
   enhance(document);
-  document.querySelectorAll(".tiles").forEach(fitTiles);
+  document.querySelectorAll("[data-landing]").forEach(landing);
+  document.querySelectorAll("[data-chitur]").forEach(chitur);
   document.querySelectorAll("[data-tabs]").forEach(tabs);
   document.querySelectorAll("[data-about]").forEach(about);
   document.querySelectorAll("[data-include]").forEach(include);
