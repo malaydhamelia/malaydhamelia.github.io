@@ -793,11 +793,14 @@
     var dir = root.getAttribute("data-details");   // folder of the Markdown files
     var items = [], byId = {}, width = 0, height = 0, shown = null, trigger = null, closing = 0;
 
-    // every phrase has its own colour, and its own weight (semi-bold to bold) and width, a little apart from its
+    // every phrase has its own grey, and its own weight (semi-bold to bold) and width, a little apart from its
     // neighbours; fixed per item, so each copy of it in the rows looks the same
-    var TONES = ["--pop-1", "--pop-2", "--pop-3", "--pop-4", "--pop-5", "--pop-6"];   // brighter than the site palette
+    var TONES = ["--gray-1", "--gray-2", "--gray-3", "--gray-4", "--gray-5", "--gray-6"];   // greys only; neighbours in the list differ most
+    var LIGHT = { "--gray-2": true, "--gray-4": true, "--gray-6": true };   // lighter than mid grey: no outline; only the dark greys, near the black ground, keep the white stroke
     function look(node, item) {
-      node.style.setProperty("--tone", "var(" + TONES[item.n % TONES.length] + ")");
+      var tone = TONES[item.n % TONES.length];
+      node.style.setProperty("--tone", "var(" + tone + ")");
+      if (LIGHT[tone]) node.style.setProperty("--stroke", "0");   // white stroke only on a grey near the black ground
       node.style.fontWeight = item.weight;
       node.style.fontStretch = item.width + "%";
     }
