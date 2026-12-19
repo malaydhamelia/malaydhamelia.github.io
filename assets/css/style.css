@@ -39,12 +39,12 @@
   --magenta: #b494b8;
   --cyan: #82bab2;
   --red: #cc7f78;
-  /* landing-page link colours, in order of appearance: riso blue, yellow, pink, mint, orange */
-  --tone-1: #3d7bff;
-  --tone-2: #ffd23f;
-  --tone-3: #ff5fa2;
-  --tone-4: #3ddc97;
-  --tone-5: #ff7a1a;
+  /* landing-page link colours, in order of appearance: marigold, indigo, vermilion, leaf green, rani pink */
+  --tone-1: #ffb400;
+  --tone-2: #5b6cff;
+  --tone-3: #ff4d2e;
+  --tone-4: #3fbf6a;
+  --tone-5: #e6007e;
   /* the chitur-pitur words: six distinct greys; the three lighter than mid grey go without the white outline; only the darker ones, close to the black ground, keep it */
   --gray-1: #242424;
   --gray-2: #dcdcdc;   /* lighter than mid grey: drawn without the white stroke */
@@ -193,8 +193,6 @@ a.cell:hover * { color: inherit; }
 .landing-copy a:hover, .landing-copy a[aria-current] { background: var(--accent); color: var(--bg); }
 .landing-note { flex: none; margin: auto 0 0; padding-top: var(--space-2); font-family: var(--font-anek); font-size: var(--text-s); font-weight: 400; line-height: 1.4; color: var(--fg-dim); }
 .landing-note[hidden] { display: none; }
-.landing-copy .dropcap { float: left; font-size: 2.35em; line-height: 0.85; margin: 0.02em 0.14em 0 0; white-space: nowrap; }
-.landing-copy .dropcap .symbol + a { margin-left: 0.04em; }
 .landing-copy .symbol { cursor: help; outline-offset: 0.08em; text-decoration: underline dotted; text-decoration-thickness: 0.03em; text-underline-offset: 0.14em; text-decoration-color: color-mix(in srgb, var(--fg) 75%, transparent); }
 .symbol-tip { position: fixed; z-index: 50; width: max-content; max-width: min(24rem, calc(100vw - 1rem)); padding: var(--space-1) var(--space-2); background: var(--bg); color: var(--fg); border: var(--rule) solid var(--fg); font-family: var(--font); font-size: var(--text-s); font-weight: 400; line-height: 1.45; pointer-events: none; }
 .symbol-tip[hidden] { display: none; }
@@ -212,7 +210,7 @@ a.cell:hover * { color: inherit; }
 .preview-note { margin: 0; padding: var(--space-1) var(--space-2); border-bottom: var(--rule) solid var(--line); color: var(--fg-dim); font-family: var(--font); font-size: var(--text-xs); }
 .preview-frame { flex: 1; min-height: 0; width: 100%; border: 0; background: var(--bg); }
 @media (max-width: 700px), (orientation: portrait) {
-  .landing { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 66fr) minmax(0, 34fr); }
+  .landing { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 56fr) minmax(0, 44fr); }
   .landing-preview.is-open { border-left: 0; border-top: var(--rule) solid var(--line); }
 }
 /* A page shown in the landing preview has no use for its way back home. */

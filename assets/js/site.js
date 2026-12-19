@@ -821,16 +821,6 @@
       // the symbol wears the colour of the first link, the "I"
       var first = copy.querySelector("a[href]");
       if (mark && first) mark.style.color = first.style.getPropertyValue("--accent");
-      // the symbol and the first link ("I") open the text as one drop cap, two lines tall
-      var lead = mark || first;
-      if (lead && lead.parentNode === copy.firstElementChild && copy.firstElementChild.firstChild === lead) {
-        var cap = el("span", "dropcap");
-        lead.parentNode.insertBefore(cap, lead);
-        cap.appendChild(lead);
-        var nxt = cap.nextSibling;
-        if (mark && first && nxt && nxt.nodeType === 3 && !nxt.textContent.trim()) nxt = nxt.nextSibling;
-        if (mark && nxt === first) { cap.appendChild(first); }
-      }
       refit();
       // an address such as index.html#about.html opens that link's preview
       var want = decodeURIComponent(location.hash.slice(1));
