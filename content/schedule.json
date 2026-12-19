@@ -9,7 +9,7 @@
     { "text": "If it is urgent, refer to 2." }
   ],
   "guideNote": "General note: Please note that when my studio runs, I would have less slots available than usual. For writing, you need to give me either 2 light days to read your text, or 4 overloaded days, or 6 fully packed days.",
-  "bookingUrl": "",
+  "bookingUrl": "https://calendar.app.google/zabtvUigV1uSyAaeA",
   "minEvents": [1, 2, 3, 4],
   "minHours": [0.5, 3, 5.5, 6.5],
   "groups": [

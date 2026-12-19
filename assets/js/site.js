@@ -741,16 +741,71 @@
     var url = root.getAttribute("data-landing");
     var wordsUrl = root.getAttribute("data-words");
     // {{word}} in the text becomes one phrase picked at random from the words file, once per page load
-    function pickWord() {
-      if (!wordsUrl) return Promise.resolve("");
-      return load(wordsUrl).then(function (text) {
+    function pickWord(from) {
+      if (!from) return Promise.resolve("");
+      return load(from).then(function (text) {
         var words = JSON.parse(text);
         return words.length ? String(words[Math.floor(Math.random() * words.length)]) : "";
       }).catch(function () { return ""; });
     }
-    Promise.all([load(url), pickWord()]).then(function (got) {
-      var src = got[0].split("{{word}}").join(got[1] || "…");
+    // {{symbol}} works the same way, from the symbols file. Each entry is {char, name, use, history}; the symbol
+    // shows those as a tooltip. A plain string works too, just without the tooltip.
+    function pickSymbol() {
+      var from = root.getAttribute("data-symbols");
+      if (!from) return Promise.resolve(null);
+      return load(from).then(function (text) {
+        var list = JSON.parse(text);
+        var one = list.length ? list[Math.floor(Math.random() * list.length)] : null;
+        return typeof one === "string" ? { char: one } : one;
+      }).catch(function () { return null; });
+    }
+    var tip = null;
+    function tipFor(span, s) {
+      if (!tip) {
+        tip = el("div", "symbol-tip");
+        tip.setAttribute("role", "tooltip");
+        tip.hidden = true;
+        document.body.appendChild(tip);
+        document.addEventListener("click", function (e) { if (!e.target.closest(".symbol")) tip.hidden = true; });
+        document.addEventListener("keydown", function (e) { if (e.key === "Escape") tip.hidden = true; });
+        window.addEventListener("scroll", function () { tip.hidden = true; }, true);
+        window.addEventListener("resize", function () { tip.hidden = true; });
+      }
+      function row(label, text) {
+        if (!text) return;
+        var p = el("p", "symbol-tip-row");
+        p.appendChild(el("b", "", label + " "));
+        p.appendChild(document.createTextNode(text));
+        tip.appendChild(p);
+      }
+      function open() {
+        tip.textContent = "";
+        tip.appendChild(el("p", "symbol-tip-name", s.name));
+        row("Use.", s.use);
+        row("History.", s.history);
+        tip.hidden = false;
+        var r = span.getBoundingClientRect(), t = tip.getBoundingClientRect(), m = 8;
+        var left = Math.max(m, Math.min(r.left, innerWidth - t.width - m));
+        var top = r.bottom + m + t.height > innerHeight && r.top - m - t.height > 0 ? r.top - m - t.height : r.bottom + m;
+        tip.style.left = left + "px";
+        tip.style.top = Math.max(m, top) + "px";
+        span.setAttribute("aria-describedby", "symbol-tip");
+      }
+      tip.id = "symbol-tip";
+      function close() { tip.hidden = true; }
+      span.addEventListener("mouseenter", open);
+      span.addEventListener("mouseleave", close);
+      span.addEventListener("focus", open);
+      span.addEventListener("blur", close);
+      span.addEventListener("click", function () { tip.hidden ? open() : close(); });   // a tap, where there is no hover
+    }
+    Promise.all([load(url), pickWord(wordsUrl), pickSymbol()]).then(function (got) {
+      var sym = got[2];
+      var src = got[0].split("{{word}}").join(got[1] || "…").split("{{symbol}}").join("@@symbol@@");
       copy.innerHTML = parseMarkdown(src);
+      copy.innerHTML = copy.innerHTML.split("@@symbol@@").join(sym && sym.name ? '<span class="symbol" tabindex="0"></span>' : escapeHtml(sym ? sym.char : ""));
+      var mark = copy.querySelector(".symbol");
+      if (mark) { mark.textContent = sym.char; tipFor(mark, sym); }
       var last = copy.lastElementChild;
       foot.hidden = !(last && last.tagName === "P" && /^\*\S/.test(last.textContent));
       if (!foot.hidden) foot.innerHTML = last.innerHTML, last.remove();
@@ -763,6 +818,9 @@
         if (!(key in seen)) seen[key] = n++;
         a.style.setProperty("--accent", "var(" + tones[seen[key] % tones.length] + ")");
       });
+      // the symbol wears the colour of the first link, the "I"
+      var first = copy.querySelector("a[href]");
+      if (mark && first) mark.style.color = first.style.getPropertyValue("--accent");
       refit();
       // an address such as index.html#about.html opens that link's preview
       var want = decodeURIComponent(location.hash.slice(1));
