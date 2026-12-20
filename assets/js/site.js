@@ -882,9 +882,26 @@
       return b;
     }
 
-    // A new random arrangement on every visit; the seed is kept while the page stays open, so resizing the window
-    // or a font arriving late changes the sizes but not the shuffle.
-    var seed = Math.floor(Math.random() * 4294967296);
+    // The arrangement is searched for once, and remembered in this browser (the seed of the winning try, per
+    // screen shape). It is searched for again only when a page is added or removed, so a visit costs one cut, not thousands.
+    var STORE = "chitur-layout";
+    function listHash() {
+      var h = 0, s = items.map(function (i) { return i.id; }).join("|");
+      for (var c = 0; c < s.length; c++) h = (h * 31 + s.charCodeAt(c)) >>> 0;
+      return String(h);
+    }
+    function remembered(shape) {
+      try { var o = JSON.parse(localStorage.getItem(STORE)); return o && o.list === listHash() && typeof o[shape] === "number" ? o[shape] : null; }
+      catch (e) { return null; }
+    }
+    function remember(shape, ts) {
+      try {
+        var o = JSON.parse(localStorage.getItem(STORE));
+        if (!o || o.list !== listHash()) o = { list: listHash() };
+        o[shape] = ts;
+        localStorage.setItem(STORE, JSON.stringify(o));
+      } catch (e) { /* private mode: it is searched again next time */ }
+    }
 
     // A small repeatable random generator.
     function prng(seed) {
@@ -941,13 +958,23 @@
       }
       var ribbon = root.querySelector(".chitur-intro");
       var top = ribbon ? Math.ceil(ribbon.getBoundingClientRect().bottom) : 0;   // the items start below the ribbon
-      var rnd = prng(seed), best = null, bestScore = -1;
-      for (var tries = 0; tries < 4000; tries++) {
-        var list = shape.slice(), out = [];
+      // one try: shuffle the items and cut the area, all from one seed
+      function attempt(ts) {
+        var rnd = prng(ts), list = shape.slice(), out = [];
         for (var q = list.length - 1; q > 0; q--) { var z = Math.floor(rnd() * (q + 1)), tmp = list[q]; list[q] = list[z]; list[z] = tmp; }
         cut(list, 0, top, vw, vh - top, rnd, out);
-        var score = out.reduce(function (n, c) { return n + Math.sqrt(covered(c.s, c.W, c.H)); }, 0);   // square root, so no item is left tiny for the others' sake
-        if (score > bestScore) { bestScore = score; best = out; }
+        return out;
+      }
+      var orient = vw >= vh ? "l" : "p", best = null, ts = remembered(orient);
+      if (ts !== null) best = attempt(ts);
+      else {
+        var bestScore = -1, start = Math.floor(Math.random() * 4294967296);
+        for (var tries = 0; tries < 3000; tries++) {
+          var out = attempt((start + tries * 2654435761) >>> 0);
+          var score = out.reduce(function (n, c) { return n + Math.sqrt(covered(c.s, c.W, c.H)); }, 0);   // square root, so no item is left tiny for the others' sake
+          if (score > bestScore) { bestScore = score; best = out; ts = (start + tries * 2654435761) >>> 0; }
+        }
+        if (!document.fonts || document.fonts.status === "loaded") remember(orient, ts);   // not before the fonts are in: the words' shapes would still change
       }
 
       best.forEach(function (c) {
