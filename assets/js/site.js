@@ -8,6 +8,7 @@
    - [data-bookmarks="f.md"] bookmarks table, a blurb per bookmark
    - [data-settings]         font and size settings, read from content/fonts.json
    - [data-about="a,b"]      random text from content/about/, plus a random link elsewhere
+   - [data-calendar]         the calendar, inside a [data-about] text (assets/js/calendar.js)
    - [data-projects]         project list, read from content/projects.json
    - [data-listing="slug"]   blog listing for one category, read from content/posts.json
    - [data-filter]           tag links that narrow a listing
@@ -604,6 +605,7 @@
         if (wanted !== name) return;   // a newer click has taken over
         box.innerHTML = parseMarkdown(src);
         enhance(box);
+        if (window.SiteCalendar) box.querySelectorAll("[data-calendar]").forEach(window.SiteCalendar);
       }).catch(function (err) { fail(box, err); });
     }
 

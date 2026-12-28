@@ -48,7 +48,7 @@ Image paths in migrated Markdown are written `../../assets/img/...` because the 
 | `inlacs/`, `depository_/`, `repository_/`, `temp_inlacs/`, `LDR/`, `annual-online-roast/`, `colophon/`, `workspace/` | **keep** | Standalone pages; the new project pages link to some of them with root-relative paths. |
 | `play/` (the original pages) | **keep for now** | Needed for the interactive pieces. Decide at cutover. |
 | `tags/`, `categories/`, `page/`, `index.xml`, `sitemap.xml` | **deleted** | Hugo-generated. |
-| `busy.json`, `scripts/update-busy.mjs`, `.github/workflows/update-busy.yml` | **keep** | Live calendar automation. The placeholder copies that were in `new/calendar/` were dropped; `calendar/index.html` reads the root `/busy.json`. |
+| `busy.json`, `scripts/update-busy.mjs`, `.github/workflows/update-busy.yml` | **keep** | Live calendar automation. The placeholder copies that were in `new/calendar/` were dropped; `assets/js/calendar.js` reads the root `/busy.json`. |
 
 ## Open items
 

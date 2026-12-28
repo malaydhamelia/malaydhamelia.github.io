@@ -1,13 +1,14 @@
-# Calendar heatmap (counts only)
+# Calendar: busy days and free meeting hours
 
-A public page that shades each day by how many Google Calendar events you have.
-Visitors see only the number of events per day. Titles, times, attendees and links are never published.
+The Schedule section of the about page shades each day by how busy it is and shows the hours free for a meeting.
+Event titles, times, attendees and links are never published.
 
-How it works: a GitHub Action runs every 6 hours, reads your calendar, and writes the per-day counts to `busy.json`. The page (`index.html`) reads that file.
+How it works: a GitHub Action runs every hour, reads your calendar and `content/schedule.json`, and writes `busy.json`. `assets/js/calendar.js` draws it.
 
 ```
-index.html
-busy.json                          (placeholder, replaced by the Action)
+assets/js/calendar.js
+busy.json                          (written by the Action)
+content/schedule.json              (settings)
 scripts/update-busy.mjs
 .github/workflows/update-busy.yml
 ```
@@ -38,33 +39,22 @@ Repository, then Settings, then Secrets and variables, then Actions, then New re
 3. Settings, then Actions, then General, then Workflow permissions: pick "Read and write permissions" if the first run can't push.
 
 ### 5. First run
-Open the Actions tab, choose "Update calendar counts", and click Run workflow. When it finishes (about a minute), `busy.json` is updated and the page shows your counts. After that it refreshes itself every 6 hours.
+Open the Actions tab, choose "Update calendar counts", and click Run workflow. When it finishes (about a minute), `busy.json` is updated and the page shows your days. After that it refreshes itself every hour.
 
-## How loaded a day is, and booking
+## Settings
 
-`busy.json` also carries `load` (hours per day) and `parts` (hours as `[meetings, preparation, work]`). Only numbers are written. The meaning of an event comes from its title, which stays private: a title starting with `prep` is preparation, `work` or `focus` is work, anything else is a meeting. Each hour of meetings adds an estimated 0.5 h of preparation (set `PREP_PER_MEETING_HOUR` in the workflow's `env` to change it). A timed event counts on the day it starts, up to 12 hours; all-day events add no hours.
+`content/schedule.json` holds everything you may want to change; its `_help` line explains each setting. The file is public, so keep names and paper titles out of it.
 
-The colour key shows three shades, light, full and overloaded; behind them a day has one of five levels, used for the selected-day text and for suggestions. Days have five levels. A day takes the highest level that its events or its hours (meetings + preparation + work) reach:
+- `periods`: weeks that are busier than your calendar shows, such as a course run by others or exams.
+- `deadlines`: dates of submissions. The 7 days before each one get busier and have fewer meeting hours.
+- `holidays`: weekdays with no free hours.
+- `day` and `classDay`: how a day is divided into own work, buffer and meetings.
 
-| Level | Events | Hours |
-|---|---|---|
-| free | 0 | 0 |
-| light | 1 | under 3 |
-| full | 2 | 3 or more |
-| overloaded | 3 | more than 5 |
-| do not schedule | 4 or more | more than 6 |
+What an event is comes from its title, which stays private: `prep` is preparation, `work` or `focus` is own work, a course code such as `DES 612` is a class, anything else is a meeting. Events the Daily Planner makes from Giant To-Do count as own work. Any title with the word "lunch" is left out (`IGNORE_TITLES` in the workflow's `env`).
 
-The daily lunch is not counted: any event whose title contains the word "lunch" is left out of the counts and the hours. To use a different word, set `IGNORE_TITLES` (a regular expression) in the workflow's `env`.
+A change shows after the next hourly run, or at once if you run "Update calendar counts" from the Actions tab.
 
-`content/schedule.json` holds those thresholds (`minEvents`, `minHours`), the level names, rules and sentences, the booking address, and the numbered guide shown above the booking page (`intro`, `guide`, `guideNote`). A guide line with `"pick": "light"` is followed by buttons for the earliest light days, and one with `"pick": "busy"` by the earliest full or overloaded days. Days at the last level are never suggested. These suggestions come from the calendar load only; they do not know your appointment-schedule availability.
-### Turn on booking
-1. In Google Calendar choose Create, then Appointment schedule. Set the hours you can be booked, the length of a slot and any buffer.
-2. Open the schedule, choose Share, and copy the booking page address (it starts with `https://calendar.google.com/calendar/appointments/`).
-3. Paste it as `bookingUrl` in `content/schedule.json`. The page embeds it, with a link to open it in its own tab.
-
-Visitors book on Google's page; the event lands in your calendar and the next update of `busy.json` counts it.
 ## Notes
 - The page covers 12 months back and 6 months ahead. Change `MONTHS_BACK` and `MONTHS_AHEAD` in the workflow's `env` section if you want a different range.
-- `busy.json` is public. It contains only dates and counts.
+- `busy.json` is public. It contains only dates, shades and free hours.
 - GitHub pauses scheduled workflows in repositories with no activity for 60 days. If that happens, re-enable it from the Actions tab.
-- To show it on your website, link to the Pages address or embed it with an iframe.

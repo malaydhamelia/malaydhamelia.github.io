@@ -56,10 +56,10 @@
   --line-faint: #333333;  /* margin rule */
   --panel: #0d0d0d;
   --highlight: rgba(156, 201, 236, 0.18);
-  --heat-1: #101c27;
-  --heat-2: #1c3346;
-  --heat-3: #2f5674;
-  --heat-4: #6598bd;
+  --heat-1: #3d100c;   /* calendar: light to busiest */
+  --heat-2: #7a1c13;
+  --heat-3: #bb2a1b;
+  --heat-4: #ff4f3a;
 
   /* muted terminal palette */
   --sky: #9cc9ec;         /* the accent on every inner page */
@@ -480,11 +480,10 @@ a.cell:hover * { color: inherit; }
 .settings output { color: var(--fg-dim); font-size: var(--text-s); }
 
 /* 10. Calendar ------------------------------------------------------------- */
-.calendar-bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-2); padding: var(--space-3); border-bottom: var(--rule) solid var(--line); }
+.schedule { margin-bottom: var(--space-3); font-family: var(--font); line-height: 1.5; }
+.calendar-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-2); margin-bottom: var(--space-2); }
+.calendar-bar .calendar-month { margin: 0; }
 .calendar-controls { display: flex; flex-wrap: wrap; gap: var(--space-1); }
-.calendar-stats { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); min-height: 1.65em; margin: var(--space-1) 0 0; color: var(--fg-dim); font-size: var(--text-s); }
-.calendar-stats b { color: var(--fg); }
-@media (max-width: 480px) { .calendar-stats { min-height: 3.3em; align-content: flex-start; } }   /* the totals take two lines on a phone */
 .calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--rule); margin: var(--rule) 0; }
 .calendar > * { outline: var(--rule) solid var(--line); min-width: 0; }
 .calendar.busy .day { opacity: 0.55; }
@@ -496,7 +495,7 @@ a.cell:hover * { color: inherit; }
   justify-content: space-between;
   align-items: stretch;
   gap: 0.25rem;
-  min-height: 6rem;
+  min-height: 5.25rem;
   margin: 0;
   padding: var(--space-1);
   border: 0;
@@ -511,48 +510,29 @@ button.day { cursor: pointer; }
 button.day:hover { box-shadow: inset 0 0 0 2px var(--fg); }
 .day--outside { color: var(--line-faint); }
 .day--off { color: var(--fg-dim); }
+.day--past { opacity: 0.5; }
 .day--today { box-shadow: inset 0 0 0 2px var(--accent); }
 .day--selected { box-shadow: inset 0 0 0 3px var(--fg); }
-.day-count { align-self: flex-end; font-size: var(--text-l); font-weight: 800; line-height: 1; }
-.event { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-left: 3px solid var(--accent); padding-left: 0.35rem; font-size: var(--text-xs); }
+.day-free { display: flex; flex-direction: column; align-items: flex-end; font-size: 0.68rem; line-height: 1.3; text-align: right; }
+.day-free b { font-size: var(--text-l); font-weight: 700; line-height: 1.1; }
+.calendar-detail { margin: var(--space-2) 0 0; font-size: var(--text-s); }
 
-/* heat levels for a busy-ness calendar */
+/* how busy a day is: 0 nothing planned, 4 busiest */
 .heat-0 { background: var(--bg); }
 .heat-1 { background: var(--heat-1); }
 .heat-2 { background: var(--heat-2); }
 .heat-3 { background: var(--heat-3); }
 .heat-4 { background: var(--heat-4); color: var(--bg); }
-.heat-5 { background: var(--sky); color: var(--bg); }
 
-.legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-3); color: var(--fg-dim); font-size: var(--text-xs); }
-.legend-key { min-width: 2.5rem; padding: 0 var(--space-1); border: var(--rule) solid var(--line); text-align: center; }
-.status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-bottom: var(--rule) solid var(--line); font-family: var(--font-serif); font-size: var(--text-read); }
-.status--error { border-left: 4px solid var(--red); }
-.day-detail { padding: var(--space-3); border-block: var(--rule) solid var(--line); }
-.day-detail h2 { font-size: var(--text-l); }
-.day-detail p { margin: var(--space-1) 0 0; color: var(--fg-dim); font-family: var(--font-serif); font-size: var(--text-read); }
-.day-detail .day-total { font-family: var(--font); font-size: var(--text-s); }
-.calendar-foot { margin: 0; padding: var(--space-2) var(--space-3); color: var(--fg-dim); font-family: var(--font-serif); font-size: var(--text-note); }
-.legend-key { min-width: 0; }
-.legend-rules { flex-basis: 100%; margin: var(--space-1) 0 0; padding: 0; list-style: none; font-size: var(--text-xs); }
-.legend-rules b { font-weight: 800; color: var(--fg); }
-.legend-basis { flex-basis: 100%; }
-.day-parts { margin: var(--space-1) 0 0; padding: 0; list-style: none; color: var(--fg-dim); font-family: var(--font); font-size: var(--text-s); }
-.book { padding: var(--space-3); border-bottom: var(--rule) solid var(--line); }
-.book h2 { font-size: var(--text-l); }
-.book p { margin: var(--space-1) 0 0; color: var(--fg-dim); font-family: var(--font-serif); font-size: var(--text-read); }
-.guide-intro { margin-top: var(--space-2) !important; color: var(--fg) !important; }
-.guide { margin: var(--space-1) 0 0; padding-left: 1.5rem; font-family: var(--font-serif); font-size: var(--text-read); line-height: var(--read-leading); }
-.guide li { margin: 0 0 var(--space-1); padding-left: 0.25rem; }
-.guide-note { font-style: italic; }
-.soon { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-top: var(--space-2); font-size: var(--text-s); color: var(--fg-dim); }
-.soon:empty { display: none; }
-.book-frame { display: block; width: 100%; height: 44rem; max-height: 85vh; margin-top: var(--space-2); border: var(--rule) solid var(--line); background: #fff; }
-.book-open { font-size: var(--text-s); }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin-top: var(--space-2); font-size: var(--text-xs); }
+.legend-key { padding: 0 var(--space-1); border: var(--rule) solid var(--line); }
+.legend-free { margin-left: var(--space-1); color: var(--fg-dim); }
+.legend-free b { color: var(--fg); }
 @media (max-width: 640px) {
   .day { min-height: 3.25rem; padding: 0.25rem; }
-  .day .event { height: 3px; padding: 0; font-size: 0; }
-  .day-count { font-size: var(--text-m); }
+  .day-free span { display: none; }   /* the times are under the grid once a day is chosen */
+  .day-free b { font-size: var(--text-m); }
+  .legend-free { flex-basis: 100%; margin-left: 0; }
 }
 
 /* 12. Chitur-pitur ---------------------------------------------------------- */

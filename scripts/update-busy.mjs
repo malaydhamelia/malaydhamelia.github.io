@@ -1,23 +1,27 @@
-// Writes busy.json: how many calendar events you have on each day, and how loaded the day is.
-// Counts and hours only. Event titles, times, attendees and links are never written.
+// Writes busy.json: how busy each day is, and which hours are free for a meeting.
+// Event titles, times, attendees and links are never written.
 //
-// "days"  events per day.
-// "load"  hours per day: meetings + preparation + work.
-// "parts" the same hours split as [meetings, preparation, work], so a visitor can see what the day is made of.
-// Which is which is read from the event title (the title itself is never published):
-//   starts with "prep"            preparation
-//   starts with "work" or "focus" work
-//   anything else                 a meeting
-// On top of that, every hour of meetings adds PREP_PER_MEETING_HOUR of preparation (default 0.5).
+// "heat"  1 (light) to 4 (busiest) per day; a day that is not listed has nothing planned.
+// "free"  from tomorrow on, the hours free for meetings, such as { "2027-01-06": [["14:00", "18:00"]] }.
+//
+// The heat comes from the number of events and the hours in the day: meetings + preparation + work, plus the
+// busy periods and deadlines in content/schedule.json, which also holds how a day is divided.
+// What an event is, is read from its title or description (neither is published):
+//   title starts with "prep"                               preparation
+//   title starts with "work" or "focus", or the
+//   description starts with "Giant To-Do"                  own work
+//   title starts with a course code such as "DES 612"      a class
+//   anything else                                          a meeting
+// On top of that, every hour of meetings and classes adds PREP_PER_MEETING_HOUR of preparation (default 0.5).
 // A timed event counts on the day it starts, up to 12 hours. All-day events count as events, not as hours.
 //
 // Needs these environment variables (set as GitHub Actions secrets):
 //   GOOGLE_SERVICE_ACCOUNT_JSON  full contents of the service account key file
 //   CALENDAR_ID                  the email address of the calendar to count
 // Optional: TIMEZONE (default Asia/Kolkata), MONTHS_BACK (12), MONTHS_AHEAD (6), OUT (busy.json),
-//           PREP_PER_MEETING_HOUR (0.5),
+//           SETTINGS (content/schedule.json), PREP_PER_MEETING_HOUR (0.5),
 //           IGNORE_TITLES (a regular expression, default \blunch\b): events whose title matches are left out
-//           altogether, from the counts and from the hours, so a daily lunch does not count.
+//           altogether, so a daily lunch does not count.
 
 import { createSign } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -27,6 +31,7 @@ const TIMEZONE = process.env.TIMEZONE || 'Asia/Kolkata';
 const MONTHS_BACK = Number(process.env.MONTHS_BACK || 12);
 const MONTHS_AHEAD = Number(process.env.MONTHS_AHEAD || 6);
 const OUT = process.env.OUT || 'busy.json';
+const SETTINGS = process.env.SETTINGS || 'content/schedule.json';
 const PREP_PER_MEETING_HOUR = Number(process.env.PREP_PER_MEETING_HOUR ?? 0.5);
 let IGNORE = /\blunch\b/i;
 try { if (process.env.IGNORE_TITLES) IGNORE = new RegExp(process.env.IGNORE_TITLES, 'i'); } catch { /* keep the default */ }
@@ -36,6 +41,15 @@ const skipped = (e) =>
   e.eventType === 'workingLocation' || e.eventType === 'birthday' ||
   IGNORE.test(String(e.summary || '')) ||
   (Array.isArray(e.attendees) && e.attendees.some((a) => a && a.self && a.responseStatus === 'declined'));
+
+// "class", "prep", "work" or "meeting"
+function kindOf(e) {
+  const title = String(e.summary || '').trim();
+  if (/^prep/i.test(title)) return 'prep';
+  if (/^(work|focus)/i.test(title) || /^\s*Giant To-Do\b/i.test(String(e.description || ''))) return 'work';
+  if (/^[A-Z]{2,4} ?\d{3}\b/.test(title)) return 'class';
+  return 'meeting';
+}
 
 const dayFmt = new Intl.DateTimeFormat('en-US', { timeZone: TIMEZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
 
@@ -99,8 +113,7 @@ export function loadDays(events, from, to, prepPerMeetingHour = PREP_PER_MEETING
     const day = dayOf(a);
     if (day < from || day > to) continue;
     const hours = Math.min(12, Math.max(0, (b - a) / 36e5));
-    const title = String(e.summary || '').trim().toLowerCase();
-    const slot = /^prep/.test(title) ? 1 : /^(work|focus)/.test(title) ? 2 : 0;
+    const slot = { prep: 1, work: 2 }[kindOf(e)] || 0;
     (raw[day] = raw[day] || [0, 0, 0])[slot] += hours;
   }
   const half = (h) => Math.round(h * 2) / 2;   // to the nearest half hour
@@ -111,6 +124,118 @@ export function loadDays(events, from, to, prepPerMeetingHour = PREP_PER_MEETING
     if (parts[0] + parts[1] + parts[2] > 0) out[day] = parts;
   }
   return out;
+}
+
+// ---- Free hours --------------------------------------------------------------
+// Times of day are minutes since midnight; a list of [start, end] pairs is kept sorted and without overlaps.
+const clockFmt = new Intl.DateTimeFormat('en-GB', { timeZone: TIMEZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const mins = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
+const hhmm = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+const total = (list) => list.reduce((n, [a, b]) => n + b - a, 0);
+
+function union(list) {
+  const out = [];
+  for (const [a, b] of [...list].sort((x, y) => x[0] - y[0])) {
+    const last = out[out.length - 1];
+    if (last && a <= last[1]) last[1] = Math.max(last[1], b);
+    else out.push([a, b]);
+  }
+  return out;
+}
+function without(list, taken) {
+  let out = list;
+  for (const [a, b] of taken) {
+    out = out.flatMap(([x, y]) => (b <= x || a >= y ? [[x, y]] : [[x, a], [b, y]].filter(([p, q]) => q > p)));
+  }
+  return out;
+}
+// Splits the first `n` minutes of a list from the rest.
+function split(list, n) {
+  const first = [], rest = [];
+  for (const [a, b] of list) {
+    const cut = Math.min(b, a + Math.max(0, n));
+    if (cut > a) first.push([a, cut]);
+    if (cut < b) rest.push([cut, b]);
+    n -= cut - a;
+  }
+  return { first, rest };
+}
+
+const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+const isWeekday = (day) => ![0, 6].includes(new Date(`${day}T00:00:00Z`).getUTCDay());
+const isWorkday = (day, cfg) => isWeekday(day) && !cfg.holidays.includes(day);
+const periodsOn = (day, cfg) => (isWorkday(day, cfg) ? cfg.periods.filter((p) => day >= p.from && day <= p.to) : []);
+// Hours of work for the deadlines ahead: 1 on the first day of the run-up, one more each day after that.
+const deadlineHours = (day, cfg) => cfg.deadlines.reduce((n, due) => {
+  const left = daysBetween(day, due);
+  return left >= 0 && left < cfg.runUp ? n + cfg.runUp - left : n;
+}, 0);
+export const plannedHours = (day, cfg) => periodsOn(day, cfg).reduce((n, p) => n + p.hours, 0) + deadlineHours(day, cfg);
+
+// The hours of one day that are free for a meeting, in half hours. `events` are that day's timed events.
+export function freeOn(day, events, cfg) {
+  if (!isWorkday(day, cfg)) return [];
+  const busy = { class: [], prep: [], work: [], meeting: [] };
+  for (const e of events) {
+    const a = mins(clockFmt.format(new Date(e.start.dateTime)));
+    const length = (new Date(e.end.dateTime) - new Date(e.start.dateTime)) / 6e4;
+    if (length > 0) busy[kindOf(e)].push([a, Math.min(1440, a + length)]);
+  }
+  const all = union(Object.values(busy).flat());
+  const classes = union(busy.class);
+  const periods = periodsOn(day, cfg);
+  const open = periods.map((p) => p.open).find(Boolean);
+  const classDay = !open && total(classes) >= 180;
+  const rule = classDay ? cfg.classDay : cfg.day;
+
+  // Work for a deadline first fills the own-work hours; what is left over comes out of the meeting hours.
+  const extra = Math.max(0, deadlineHours(day, cfg) - rule.work) * 60;
+  const most = periods.length ? Math.min(...periods.map((p) => p.meetings)) : rule.meetings;
+  const shortClasses = classDay ? 0 : total(classes);
+  const left = most * 60 - extra - total(union(busy.meeting)) - shortClasses;
+
+  let hours;
+  if (open) {
+    hours = without([open.map(mins)], all);
+  } else if (classDay) {
+    const after = Math.ceil(classes[classes.length - 1][1] / 30) * 30;
+    hours = split(without([[after, mins(rule.until)]], all), rule.work * 60 + extra - total(busy.work)).rest;
+  } else {
+    const [lunch, afterLunch] = rule.lunch.map(mins);
+    hours = without([[mins(rule.from), lunch], [afterLunch, mins(rule.to)]], all);
+    hours = split(hours, rule.work * 60 + extra - total(busy.work)).rest;   // own work
+    hours = split(hours, rule.buffer * 60).rest;                            // the buffer is not free
+    hours = without(hours, [[0, mins(rule.from) + rule.work * 60]]);        // nor is the own-work block, even when empty
+  }
+  hours = hours.map(([a, b]) => [Math.ceil(a / 30) * 30, Math.floor(b / 30) * 30]).filter(([a, b]) => b > a);
+  return split(hours, Math.floor(left / 30) * 30).first.map((slot) => slot.map(hhmm));
+}
+
+// 0 (nothing planned) to 4 (busiest): the highest shade that the day's events or its hours reach.
+export function levelOf(count, hours, cfg) {
+  const reached = (steps, n) => steps.filter((step) => n >= step).length;
+  return Math.max(reached(cfg.minEvents, count), reached(cfg.minHours, hours));
+}
+
+export function build(events, from, to, today, cfg) {
+  const counts = countDays(events, from, to);
+  const parts = loadDays(events, from, to);
+  const timed = {};
+  for (const e of events) {
+    if (skipped(e) || e.transparency === 'transparent' || !(e.start && e.start.dateTime && e.end && e.end.dateTime)) continue;
+    const day = dayOf(new Date(e.start.dateTime));
+    (timed[day] = timed[day] || []).push(e);
+  }
+  const heat = {}, free = {};
+  for (let day = from; day <= to; day = addDays(day, 1)) {
+    const hours = (parts[day] || []).reduce((a, b) => a + b, 0) + plannedHours(day, cfg);
+    const level = levelOf(counts[day] || 0, hours, cfg);
+    if (level) heat[day] = level;
+    if (day <= today) continue;
+    const slots = freeOn(day, timed[day] || [], cfg);
+    if (slots.length) free[day] = slots;
+  }
+  return { updated: today, timeZone: TIMEZONE, from, to, heat, free };
 }
 
 function die(msg) {
@@ -193,24 +318,17 @@ async function main() {
 
   const token = await getAccessToken(creds);
   const events = await fetchEvents(token, calendarId, timeMin, timeMax);
-  const counts = countDays(events, from, to);
-  const parts = loadDays(events, from, to);
-  const load = {};
-  for (const k of Object.keys(parts)) load[k] = parts[k][0] + parts[k][1] + parts[k][2];
-
-  const days = {};
-  for (const k of Object.keys(counts).sort()) days[k] = counts[k];
+  const cfg = JSON.parse(readFileSync(SETTINGS, 'utf8'));
 
   // `updated` is a date only, so a run that finds nothing new produces an identical file and no commit.
-  const out = { updated: dayOf(new Date()), timeZone: TIMEZONE, from, to, days, load, parts };
+  const out = build(events, from, to, dayOf(new Date()), cfg);
   const text = JSON.stringify(out, null, 1) + '\n';
   if (existsSync(OUT) && readFileSync(OUT, 'utf8') === text) {
     console.log(`${OUT} is already up to date.`);
     return;
   }
   writeFileSync(OUT, text);
-  const total = Object.values(days).reduce((a, b) => a + b, 0);
-  console.log(`Wrote ${OUT}: ${total} events across ${Object.keys(days).length} days (${from} to ${to}).`);
+  console.log(`Wrote ${OUT}: ${Object.keys(out.heat).length} busy days, ${Object.keys(out.free).length} with free hours (${from} to ${to}).`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
