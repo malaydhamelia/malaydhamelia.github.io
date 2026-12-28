@@ -23,11 +23,43 @@
     return n;
   }
 
+  var waiting = document.querySelector("main[data-wait]");
+  var pending = 0;
+
   function load(url) {
+    pending++;
     return fetch(url).then(function (res) {   // the browser cache applies (10 minutes on GitHub Pages)
       if (!res.ok) throw new Error(url + " returned " + res.status);
       return res.text();
+    }).finally(function () {
+      if (!--pending) setTimeout(reveal, 0);   // after whatever uses the file has run
     });
+  }
+
+  // A page marked <main data-wait> shows only its heading until the first files, fonts and
+  // picture sizes are in, so nothing jumps into place (style.css hides the rest).
+  function reveal() {
+    var main = waiting;
+    if (!main || pending) return;
+    waiting = null;
+    var pictures = Array.prototype.filter.call(main.querySelectorAll("img[src]"), function (img) {
+      return img.offsetParent !== null;   // not in a closed tab
+    });
+    var done = false;
+    function show() {
+      done = true;
+      main.removeAttribute("data-wait");
+    }
+    // a picture's size is known from its first bytes; no need to wait for all of it
+    var sized = new Promise(function (ready) {
+      (function look() {
+        if (done || pictures.every(function (img) { return img.complete || img.naturalWidth; })) ready();
+        else setTimeout(look, 40);
+      })();
+    });
+    void main.offsetHeight;   // lay the text out so that its fonts are asked for
+    Promise.all([sized, document.fonts && document.fonts.ready]).then(show, show);
+    setTimeout(show, 2500);   // never hold a slow connection longer than this
   }
 
   function fail(target, err) {
@@ -682,33 +714,56 @@
     var open = root.querySelector(".preview-open");
     var close = root.querySelector(".preview-close");
     var preview = root.querySelector(".landing-preview");
-    var current = null, queued = false;
+    var current = null, queued = false, ready = false, fitted = "";
     var foot = el("p", "landing-note");   // a last paragraph starting with * is set small at the bottom, outside the fitted text
     pane.appendChild(foot);
 
-    // The largest font size at which the whole text fits inside the pane, found by halving the range:
-    // about a dozen layouts, where stepping down 3% at a time took about a hundred.
-    function fit() {
+    // The largest font size at which the whole text fits inside the pane. Text height grows roughly with the
+    // square of the size, so one measurement gives a close guess and a few halvings finish the job.
+    function fit(force) {
+      if (!ready) return;   // the text is still hidden, waiting for its fonts
       var s = getComputedStyle(pane);
       var w = pane.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
       var h = pane.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom);
       if (!foot.hidden) h -= foot.offsetHeight;   // its top margin is auto, so only its own height counts
       if (w <= 0 || h <= 0) return;
+      if (!force && fitted === w + "x" + h) return;
+      fitted = w + "x" + h;
       function fits(px) {
         copy.style.fontSize = px + "px";
         return copy.scrollHeight <= h && copy.scrollWidth <= w + 1;
       }
-      var low = 11, high = Math.max(low, h);   // if nothing fits (a great deal of text) this ends at 11px and the pane scrolls
+      var least = 11, low = least, high = Math.max(least, h);   // if nothing fits this ends at 11px and the pane scrolls
+      var guess = Math.min(high, Math.max(least, Math.sqrt(w * h / Math.max(1, copy.textContent.length)) * 1.3));
+      if (fits(guess)) low = guess; else high = guess;
+      var next = Math.min(high, Math.max(least, guess * Math.sqrt(h / Math.max(1, copy.scrollHeight))));
+      // two probes either side of the second guess narrow the range before halving it
+      [next * 0.95, next * 1.05].forEach(function (px) {
+        if (px <= low || px >= high) return;
+        if (fits(px)) low = px; else high = px;
+      });
       while (high - low > low * 0.005) {
         var mid = (low + high) / 2;
         if (fits(mid)) low = mid; else high = mid;
       }
       copy.style.fontSize = low + "px";
     }
-    function refit() {
-      if (queued) return;
+    function refit(force) {
+      force = force === true;
+      if (queued) { if (force) fitted = ""; return; }
       queued = true;
-      requestAnimationFrame(function () { queued = false; fit(); });
+      requestAnimationFrame(function () { queued = false; fit(force); });
+    }
+    // shown once, at its final size: nothing jumps when the fonts arrive (3 s at most, if they are very slow)
+    function reveal() {
+      var fonts = document.fonts && document.fonts.load ?
+        document.fonts.load("400 100px " + getComputedStyle(copy).fontFamily, copy.textContent + foot.textContent).catch(function () {}) :
+        Promise.resolve();
+      Promise.race([fonts, new Promise(function (done) { setTimeout(done, 3000); })]).then(function () {
+        ready = true;
+        fit(true);
+        copy.style.visibility = foot.style.visibility = "";
+      });
     }
 
     function frameFor(a) {
@@ -826,6 +881,7 @@
     Promise.all([load(url), pickWord(wordsUrl), pickSymbol()]).then(function (got) {
       var sym = got[2];
       var src = got[0].split("{{word}}").join(got[1] || "…").split("{{symbol}}").join("@@symbol@@");
+      copy.style.visibility = foot.style.visibility = "hidden";
       copy.innerHTML = parseMarkdown(src);
       copy.innerHTML = copy.innerHTML.split("@@symbol@@").join(sym && sym.name ? '<span class="symbol" tabindex="0"></span>' : escapeHtml(sym ? sym.char : ""));
       var mark = copy.querySelector(".symbol");
@@ -845,7 +901,7 @@
       // the symbol wears the colour of the first link, the "I"
       var first = copy.querySelector("a[href]");
       if (mark && first) mark.style.color = first.style.getPropertyValue("--accent");
-      refit();
+      reveal();
       // an address such as index.html#about.html opens that link's preview
       var want = decodeURIComponent(location.hash.slice(1));
       if (want) {
@@ -854,13 +910,12 @@
           if (links[i].getAttribute("href") === want) { show(links[i]); break; }
         }
       }
-    }).catch(function (err) { fail(copy, err); refit(); });
+    }).catch(function (err) { copy.style.visibility = ""; fail(copy, err); });
 
     if (window.ResizeObserver) new ResizeObserver(refit).observe(pane);
     else window.addEventListener("resize", refit);
     if (document.fonts) {
-      document.fonts.ready.then(refit);
-      document.fonts.addEventListener("loadingdone", refit);
+      document.fonts.addEventListener("loadingdone", function () { refit(true); });
     }
   }
   /* ---------- chitur-pitur ---------- */
@@ -1172,4 +1227,5 @@
   document.querySelectorAll("[data-projects]").forEach(function (n) { whenShown(n, projects); });
   document.querySelectorAll("[data-listing]").forEach(listing);
   document.querySelectorAll("[data-markdown]").forEach(markdownPage);
+  setTimeout(reveal, 0);   // in case there was nothing to wait for
 })();
