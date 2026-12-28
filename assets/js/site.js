@@ -1203,15 +1203,15 @@
     });
   }
 
-  // links that leave the site, and links inside written content, open in a new tab.
+  // links to this site open in the same tab; links that leave it open in a new one.
   // Decided at click time, so it also covers text loaded from .md files.
   document.addEventListener("click", function (e) {
     var a = e.target.closest("a[href]");
-    if (!a || a.getAttribute("href").charAt(0) === "#" || !/^https?:$/.test(a.protocol)) return;
-    if (a.origin !== location.origin || a.closest(".prose, .detail-blurb, .elsewhere, .chitur-details")) {
+    if (!a || !/^https?:$/.test(a.protocol)) return;
+    if (a.origin !== location.origin) {
       a.target = "_blank";
       a.rel = "noopener";
-    }
+    } else a.removeAttribute("target");   // the preview's "open" link is reused for both kinds
   }, true);
 
   tooltips();

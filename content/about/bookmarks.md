@@ -80,3 +80,7 @@ The journal of design, economics and innovation. [She Ji](https://www.sciencedir
 ### the-hyphen.in
 
 [Hyphen] https://the-hyphen.in/
+
+### vhbelvadi.com
+
+[vhbelvadi.com](https://vhbelvadi.com/).
