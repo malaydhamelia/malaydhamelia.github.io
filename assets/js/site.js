@@ -1047,13 +1047,34 @@
       if (window.ResizeObserver) new ResizeObserver(place).observe(rowsBox);
       else window.addEventListener("resize", place);
 
-      // shown once their fonts are in (1.5 s at most), so the words do not change shape in front of the reader
+      // Shown once their fonts are in (1.5 s at most), so the words do not change shape in front of the reader.
+      // The stored widths hold only for the site's own fonts. If those are blocked or still on the way, the widths
+      // are taken from the fonts on screen instead, so nothing overlaps; when they arrive, the stored ones return.
+      var stored = items.map(function (i) { return i.em; }), measured = false;
+      function show() {
+        var missing = !!document.fonts && Array.from(document.fonts).some(function (f) {
+          return /Anek/.test(f.family) && (f.status === "loading" || f.status === "error");
+        });
+        if (missing || measured) {   // normally neither, and nothing is measured
+          items.forEach(function (item, n) {
+            var node = rowsBox.children[n];
+            if (item.src) return;
+            if (missing) node.style.fontSize = "100px";
+            item.em = missing ? [node.offsetWidth / 100 || stored[n][0], stored[n][1]] : stored[n];
+          });
+          measured = missing;
+          drawn = null;
+          place();
+        }
+        rowsBox.style.visibility = "";
+      }
       rowsBox.style.visibility = "hidden";
       var words = items.map(function (i) { return i.src ? "" : i.text; }).join("");
       var family = getComputedStyle(document.documentElement).getPropertyValue("--font-anek");
       var fonts = document.fonts && document.fonts.load ?
         document.fonts.load("650 100px " + family, words).catch(function () {}) : Promise.resolve();
-      Promise.race([fonts, new Promise(function (done) { setTimeout(done, 1500); })]).then(function () { rowsBox.style.visibility = ""; });
+      Promise.race([fonts, new Promise(function (done) { setTimeout(done, 1500); })]).then(show);
+      fonts.then(show);
     }).catch(function (err) { fail(rowsBox, err); });
   }
 
