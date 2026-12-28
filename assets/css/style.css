@@ -595,6 +595,23 @@ button.day:hover { box-shadow: inset 0 0 0 2px var(--fg); }
   .chitur-item { transition: none; }
   .chitur-dialog, .chitur-card { transition: none; }
 }
+/* Smooth arrivals ------------------------------------------------------------
+   A page's content, a tab's panel and a preview fade in instead of popping. Only opacity changes, so nothing
+   moves. The home page text is left alone. Skipped for readers who ask for less motion. */
+html:has([data-tabs]) { scrollbar-gutter: stable; }   /* a short tab and a long one stay in the same place */
+@media (prefers-reduced-motion: no-preference) {
+  /* starts at 0.01, not 0, so browsers still count the content as painted straight away */
+  @keyframes fade-in { from { opacity: 0.01; } }
+  main:not(.landing) > :not(.page-head), .preview-bar, .preview-note, .preview-stack, .framed body { animation: fade-in 0.25s ease; }
+  .tabs a { transition: background-color 0.15s ease, color 0.15s ease; }
+  /* from one preview to another: the old one fades away on top of the new one */
+  .preview-frame { transition: opacity 0.25s ease, visibility 0s; }
+  .preview-frame:not(.is-current) { z-index: 1; opacity: 0; pointer-events: none; transition: opacity 0.25s ease, visibility 0s 0.25s; }
+  /* Chitur Pitur words, which the script holds back until their fonts are in */
+  .chitur-rows { transition: opacity 0.25s ease; }
+  .chitur-rows[style*="hidden"] { opacity: 0.01; transition: none; }
+}
+
 /* 11. Utilities ------------------------------------------------------------ */
 /* a page still filling in: site.js lifts this; without the script it lifts itself */
 main[data-wait] > :not(.page-head) { visibility: hidden; animation: shown 0s 4s forwards; }
