@@ -1,5 +1,5 @@
 {
-  "_help": "Settings for the calendar in the Schedule section of the about page. scripts/update-busy.mjs reads this file and the Google Calendar every hour and writes busy.json, so a change here shows after the next run. This file is public: keep names and paper titles out of it. minEvents and minHours: the numbers of events, and the hours, that start the four shades. day: the 8-hour day, with own work first, then the buffer, then meetings; own work and the buffer are never shown as free. classDay: used when the calendar has 3 hours or more of a class, i.e. a title starting with a course code such as DES 612; own work comes straight after class and meetings after that. periods: busy weeks; hours is the load added to each weekday, meetings the most meeting hours offered a day, open (optional) the only times offered. If the class of a period is later added to the calendar, set its hours to 0. deadlines: each one adds 1 hour of work a day, 2 the next, and so on over runUp days up to the deadline; work beyond the own-work hours comes out of meeting time. holidays: weekdays with no free hours.",
+  "_help": "Settings for the calendar in the Schedule section of the about page. scripts/update-busy.mjs reads this file and the Google Calendar every hour and writes busy.json, so a change here shows after the next run. This file is public: keep names and paper titles out of it. minEvents and minHours: the numbers of events, and the hours, that start the four shades. day: the 8-hour day, with own work first, then the buffer, then meetings; own work and the buffer are never shown as free. classDay: used when the calendar has 3 hours or more of a class, i.e. a title starting with a course code such as DES 612; own work comes straight after class and meetings after that. periods: busy weeks; hours is the load added to each weekday, meetings the most meeting hours offered a day, open (optional) the only times offered. If the class of a period is later added to the calendar, set its hours to 0. fixed: hours always offered on a weekday (sun, mon, tue ...) between two dates, whatever the periods and deadlines say; only an event at that time takes them away. deadlines: each one adds 1 hour of work a day, 2 the next, and so on over runUp days up to the deadline; work beyond the own-work hours comes out of meeting time. holidays: weekdays with no free hours.",
   "minEvents": [1, 2, 3, 4],
   "minHours": [0.5, 3, 5.5, 6.5],
   "day": { "from": "09:00", "to": "18:00", "lunch": ["13:00", "14:00"], "work": 3, "buffer": 1, "meetings": 4 },
@@ -9,6 +9,9 @@
     { "from": "2027-02-19", "to": "2027-02-24", "hours": 6, "meetings": 1 },
     { "from": "2027-03-29", "to": "2027-04-22", "hours": 4, "meetings": 3 },
     { "from": "2027-04-23", "to": "2027-04-30", "hours": 6, "meetings": 1 }
+  ],
+  "fixed": [
+    { "day": "wed", "from": "2026-12-28", "to": "2027-02-19", "open": ["16:00", "18:00"] }
   ],
   "runUp": 7,
   "deadlines": ["2027-01-31", "2027-02-07", "2027-02-18", "2027-03-31"],

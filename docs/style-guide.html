@@ -252,7 +252,7 @@ image: ../../assets/img/street.jpg
   <tr><td>overloaded (<code>heat-3</code>)</td><td>3</td><td>more than 5</td></tr>
   <tr><td>busiest (<code>heat-4</code>)</td><td>4 or more</td><td>more than 6</td></tr>
 </table>
-<p><strong>Free hours.</strong> An 8-hour day is 3 hours of own work (9 to 12), 1 hour of buffer and 4 hours of meetings; only what is left of the meeting hours is shown, never the buffer. On a class day, own work takes the first 3 free hours after class and 1 hour of meetings follows. Work for a deadline grows by an hour a day over the 7 days before it, and whatever does not fit in the own-work hours comes out of the meeting hours. Weekends and the listed holidays have no free hours. All of this can be changed in <code>content/schedule.json</code>.</p>
+<p><strong>Free hours.</strong> An 8-hour day is 3 hours of own work (9 to 12), 1 hour of buffer and 4 hours of meetings; only what is left of the meeting hours is shown, never the buffer. On a class day, own work takes the first 3 free hours after class and 1 hour of meetings follows. Work for a deadline grows by an hour a day over the 7 days before it, and whatever does not fit in the own-work hours comes out of the meeting hours. Hours listed under <code>fixed</code> are always offered, unless an event is at that time. Weekends and the listed holidays have no free hours. All of this can be changed in <code>content/schedule.json</code>.</p>
 <pre><code>&lt;div class="calendar"&gt;
   &lt;span class="weekday"&gt;Sun&lt;/span&gt; ... seven of these
   &lt;span class="day day--outside"&gt;&lt;/span&gt;

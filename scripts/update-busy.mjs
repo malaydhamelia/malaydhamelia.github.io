@@ -161,6 +161,7 @@ function split(list, n) {
   return { first, rest };
 }
 
+const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 const isWeekday = (day) => ![0, 6].includes(new Date(`${day}T00:00:00Z`).getUTCDay());
 const isWorkday = (day, cfg) => isWeekday(day) && !cfg.holidays.includes(day);
@@ -182,6 +183,13 @@ export function freeOn(day, events, cfg) {
     if (length > 0) busy[kindOf(e)].push([a, Math.min(1440, a + length)]);
   }
   const all = union(Object.values(busy).flat());
+  const halfHours = (list) => list.map(([a, b]) => [Math.ceil(a / 30) * 30, Math.floor(b / 30) * 30]).filter(([a, b]) => b > a);
+
+  // Hours promised on a weekday: only an event in them takes them away, not a deadline or a busy period.
+  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
+  const fixed = cfg.fixed.find((f) => WEEKDAYS.indexOf(f.day) === weekday && day >= f.from && day <= f.to);
+  if (fixed) return halfHours(without([fixed.open.map(mins)], all)).map((slot) => slot.map(hhmm));
+
   const classes = union(busy.class);
   const periods = periodsOn(day, cfg);
   const open = periods.map((p) => p.open).find(Boolean);
@@ -207,8 +215,7 @@ export function freeOn(day, events, cfg) {
     hours = split(hours, rule.buffer * 60).rest;                            // the buffer is not free
     hours = without(hours, [[0, mins(rule.from) + rule.work * 60]]);        // nor is the own-work block, even when empty
   }
-  hours = hours.map(([a, b]) => [Math.ceil(a / 30) * 30, Math.floor(b / 30) * 30]).filter(([a, b]) => b > a);
-  return split(hours, Math.floor(left / 30) * 30).first.map((slot) => slot.map(hhmm));
+  return split(halfHours(hours), Math.floor(left / 30) * 30).first.map((slot) => slot.map(hhmm));
 }
 
 // 0 (nothing planned) to 4 (busiest): the highest shade that the day's events or its hours reach.
