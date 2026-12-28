@@ -15,3 +15,11 @@
   3. Decide how booking should follow the guide: for example, keep slots off "do not schedule" days, and give writing discussions longer slots on light days.
   4. Make a test booking, and check that it appears in the calendar and is counted in `busy.json` after the next update.
   5. Check how the embedded booking page looks on a phone.
+
+## Lighter site: next steps
+
+- [ ] **Fonts on Chitur Pitur.** After the words load, ask Google Fonts for only those letters (`&text=`), instead of the whole Devanagari and Gujarati files.
+- [ ] **One file for the words.** A GitHub Action that bundles `content/chitur-pitur/*.md` into one JSON on each push: 26 requests become 1, and the GitHub API check can go.
+- [ ] **Animated GIFs.** Convert the large ones in `depository_/`, `repository_/`, `inlacs/` and `temp_inlacs/` (up to 18 MB each) to MP4 or WebM.
+- [ ] **Duplicate folders.** `repository_/`, `depository_/` and `temp_inlacs/` repeat many files. Check which the project pages link to before removing any.
+- [ ] **Pagella fonts.** Convert the four OTF files (about 220 KB each) to WOFF2. Only matters for the Palatino setting.

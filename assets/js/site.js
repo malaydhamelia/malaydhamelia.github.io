@@ -24,7 +24,7 @@
   }
 
   function load(url) {
-    return fetch(url, { cache: "no-cache" }).then(function (res) {
+    return fetch(url).then(function (res) {   // the browser cache applies (10 minutes on GitHub Pages)
       if (!res.ok) throw new Error(url + " returned " + res.status);
       return res.text();
     });
@@ -542,11 +542,20 @@
         var on = a === wanted;
         if (on) a.setAttribute("aria-current", "true");
         else a.removeAttribute("aria-current");
-        document.querySelector('[data-panel="' + a.hash.slice(1) + '"]').hidden = !on;
+        var panel = document.querySelector('[data-panel="' + a.hash.slice(1) + '"]');
+        panel.hidden = !on;
+        if (on) panel.dispatchEvent(new Event("shown"));
       });
     }
     window.addEventListener("hashchange", show);
     show();
+  }
+
+  // run fn now, or when the tab holding node is first opened
+  function whenShown(node, fn) {
+    var panel = node.closest("[data-panel]");
+    if (!panel || !panel.hidden) return fn(node);
+    panel.addEventListener("shown", function () { fn(node); }, { once: true });
   }
 
   /* ---------- about: a random text and a random place to go ---------- */
@@ -665,7 +674,8 @@
   function landing(root) {
     var pane = root.querySelector(".landing-text");
     var copy = root.querySelector(".landing-copy");
-    var frame = root.querySelector(".preview-frame");
+    var stack = root.querySelector(".preview-stack");
+    var frames = {};   // one frame per page already opened, so going back to it is instant
     var bar = root.querySelector(".preview-bar");
     var note = root.querySelector(".preview-note");
     var title = root.querySelector(".preview-title");
@@ -676,8 +686,8 @@
     var foot = el("p", "landing-note");   // a last paragraph starting with * is set small at the bottom, outside the fitted text
     pane.appendChild(foot);
 
-    // The largest font size at which the whole text fits inside the pane. A bigger size can fit when
-    // it wraps into fewer lines, so search downward from the top instead of halving.
+    // The largest font size at which the whole text fits inside the pane, found by halving the range:
+    // about a dozen layouts, where stepping down 3% at a time took about a hundred.
     function fit() {
       var s = getComputedStyle(pane);
       var w = pane.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
@@ -688,19 +698,33 @@
         copy.style.fontSize = px + "px";
         return copy.scrollHeight <= h && copy.scrollWidth <= w + 1;
       }
-      var min = 11, step = 0.97, px = h;
-      while (px > min && !fits(px)) px *= step;
-      if (px <= min) {
-        px = min;
-        if (!fits(px)) return;   // a great deal of text: stay small and let the pane scroll
+      var low = 11, high = Math.max(low, h);   // if nothing fits (a great deal of text) this ends at 11px and the pane scrolls
+      while (high - low > low * 0.005) {
+        var mid = (low + high) / 2;
+        if (fits(mid)) low = mid; else high = mid;
       }
-      for (var up = px * 1.005; up < px / step; up *= 1.005) if (fits(up)) px = up;
-      copy.style.fontSize = px + "px";
+      copy.style.fontSize = low + "px";
     }
     function refit() {
       if (queued) return;
       queued = true;
       requestAnimationFrame(function () { queued = false; fit(); });
+    }
+
+    function frameFor(a) {
+      var f = frames[a.href];
+      if (f) {
+        try {   // the reader followed a link inside it: go back to the page that was asked for
+          var at = f.contentWindow.location;
+          if (at.protocol !== "about:" && at.pathname + at.search !== a.pathname + a.search) f.src = a.href;
+        } catch (e) { /* another site: leave it */ }
+        return f;
+      }
+      f = el("iframe", "preview-frame");
+      f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms");
+      f.src = a.href;
+      stack.appendChild(f);
+      return (frames[a.href] = f);
     }
 
     function show(a) {
@@ -710,19 +734,19 @@
       var label = a.textContent.trim();
       title.textContent = label;
       open.href = a.href;
-      frame.title = "Preview: " + label;
       note.hidden = a.origin === location.origin;   // other sites may refuse to be shown here
       bar.hidden = false;
       preview.classList.add("is-open");
-      frame.hidden = false;
-      frame.src = a.href;
+      var frame = frameFor(a);
+      frame.title = "Preview: " + label;
+      Object.keys(frames).forEach(function (k) { frames[k].classList.toggle("is-current", frames[k] === frame); });
+      stack.hidden = false;
       history.replaceState(null, "", "#" + encodeURIComponent(a.getAttribute("href")));
     }
     function hide() {
       if (current) current.removeAttribute("aria-current");
       current = null;
-      frame.hidden = true;
-      frame.src = "about:blank";
+      stack.hidden = true;
       bar.hidden = true;
       note.hidden = true;
       preview.classList.remove("is-open");
@@ -870,6 +894,7 @@
       if (item.type === "image") {
         var img = el("img");
         img.src = item.src;
+        img.width = item.nw; img.height = item.nh;   // its shape is known before it is drawn
         img.alt = "";
         img.draggable = false;
         b.appendChild(img);
@@ -919,21 +944,21 @@
     // then set as large as its rectangle allows, a picture as large as fits.
     function build() {
       var vw = window.innerWidth, vh = window.innerHeight;
+      if (!vw || !vh) return;   // a preview that is not on screen
       width = vw; height = vh;
       rowsBox.replaceChildren();
       var BORDER = 5;   // the white border of a picture, in pixels (0.32rem - 0.4pt)
-      // natural shape of each item: a word is measured at 100px, a picture from its file
-      var shape = items.map(function (item) {
+      // natural shape of each item. All words go in at 100px first and are then measured together, so the
+      // browser lays the page out once, not once per word.
+      var nodes = items.map(function (item) {
         var node = itemNode(item, false);
-        if (item.type === "image") {
-          var img = node.querySelector("img");
-          return { item: item, aspect: (img.naturalWidth || 4) / (img.naturalHeight || 3) };
-        }
-        node.style.fontSize = "100px";
+        if (item.type !== "image") node.style.fontSize = "100px";
         rowsBox.appendChild(node);
-        var s = { item: item, w: node.offsetWidth, h: node.offsetHeight * 0.7 };   // letters fill ~70% of the line's height
-        node.remove();
-        return s;
+        return node;
+      });
+      var shape = items.map(function (item, i) {
+        if (item.type === "image") return { item: item, node: nodes[i], aspect: item.nw / item.nh };
+        return { item: item, node: nodes[i], w: nodes[i].offsetWidth, h: nodes[i].offsetHeight * 0.7 };   // letters fill ~70% of the line's height
       });
 
       // how well does this item fill a rectangle W by H? (the area it covers)
@@ -969,24 +994,24 @@
       if (ts !== null) best = attempt(ts);
       else {
         var bestScore = -1, start = Math.floor(Math.random() * 4294967296);
-        for (var tries = 0; tries < 3000; tries++) {
+        for (var tries = 0; tries < 600; tries++) {
           var out = attempt((start + tries * 2654435761) >>> 0);
           var score = out.reduce(function (n, c) { return n + Math.sqrt(covered(c.s, c.W, c.H)); }, 0);   // square root, so no item is left tiny for the others' sake
           if (score > bestScore) { bestScore = score; best = out; ts = (start + tries * 2654435761) >>> 0; }
         }
-        if (!document.fonts || document.fonts.status === "loaded") remember(orient, ts);   // not before the fonts are in: the words' shapes would still change
+        if (fontsIn) remember(orient, ts);   // not before the fonts are in: the words' shapes would still change
       }
 
+      // set every size, then read them all, then place: again one layout, not one per item
       best.forEach(function (c) {
-        var item = c.s.item, node = itemNode(item, false);
-        rowsBox.appendChild(node);
-        if (item.type === "image") {
-          node.style.height = Math.max(1, Math.min(c.H - 2 * BORDER, (c.W - 2 * BORDER) / c.s.aspect)) + "px";
-        } else {
-          node.style.fontSize = 100 * Math.min(c.W / c.s.w, c.H / c.s.h) * 0.96 + "px";
-        }
-        node.style.left = c.x + (c.W - node.offsetWidth) / 2 + "px";
-        node.style.top = c.y + (c.H - node.offsetHeight) / 2 + "px";
+        rowsBox.appendChild(c.s.node);
+        if (c.s.item.type === "image") c.s.node.style.height = Math.max(1, Math.min(c.H - 2 * BORDER, (c.W - 2 * BORDER) / c.s.aspect)) + "px";
+        else c.s.node.style.fontSize = 100 * Math.min(c.W / c.s.w, c.H / c.s.h) * 0.96 + "px";
+      });
+      var sizes = best.map(function (c) { return [c.s.node.offsetWidth, c.s.node.offsetHeight]; });
+      best.forEach(function (c, i) {
+        c.s.node.style.left = c.x + (c.W - sizes[i][0]) / 2 + "px";
+        c.s.node.style.top = c.y + (c.H - sizes[i][1]) / 2 + "px";
       });
     }
     function open(item, from) {
@@ -1042,50 +1067,76 @@
     dialog.addEventListener("click", function (e) { if (e.target === dialog) close(); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
 
-    // Each Markdown file in the folder is one item: its "title" is the word shown in the scrolling list (or, with an
-    // "image" line, the picture is shown instead), and its text is the details. On the live site the folder is
-    // listed through the GitHub API, so adding a file is enough; elsewhere (or if that fails) the names come from
-    // the list file, which update-chitur.ps1 writes.
-    function fileNames() {
-      var fallback = function () { return load(root.getAttribute("data-chitur")).then(JSON.parse); };
-      if (!/\.github\.io$/.test(location.hostname)) return fallback();
+    // Each Markdown file in the folder is one item: its "title" is the word shown (or, with an "image" line, the
+    // picture), and its text is the details. The list file is read first, so nothing on screen waits for GitHub.
+    // On the live site the folder is then listed through the GitHub API too, and if it holds other files the page
+    // is laid out again: adding a file is still enough.
+    var fontsIn = false, latest = 0;
+    function listFile() { return load(root.getAttribute("data-chitur")).then(JSON.parse); }
+    function folder() {
+      if (!/\.github\.io$/.test(location.hostname)) return Promise.resolve(null);
       var api = "https://api.github.com/repos/" + location.hostname.split(".")[0] + "/" + location.hostname + "/contents/" + dir;
       return fetch(api, { headers: { Accept: "application/vnd.github+json" } }).then(function (res) {
         if (!res.ok) throw new Error(res.status);
         return res.json();
       }).then(function (files) {
         var names = files.filter(function (f) { return f.type === "file" && /\.md$/i.test(f.name); }).map(function (f) { return f.name; });
-        if (!names.length) throw new Error("empty");
-        return names;
-      }).catch(fallback);
+        return names.length ? names.sort() : null;
+      }).catch(function () { return null; });
     }
-    fileNames().then(function (names) {
-      names = names.slice().sort();   // always the same order, whichever way the list arrived
-      return Promise.all(names.map(function (name) {
-        var url = dir + "/" + name;
-        return load(url).then(function (src) {
-          var fm = frontMatter(src), id = name.replace(/\.md$/i, "");
-          var item = { id: id, url: url, body: fm.body, text: fm.meta.title || id, alt: fm.meta.alt || fm.meta.title || id, type: "word" };
-          if (fm.meta.image) { item.type = "image"; item.src = new URL(fm.meta.image, new URL(url, document.baseURI)).href; }
-          return item;
-        }).catch(function () { return null; });   // a file that cannot be read is skipped
-      }));
-    }).then(function (list) {
-      items = list.filter(Boolean);
-      items.forEach(function (item, n) {
-        var h = 0;
-        for (var c = 0; c < item.id.length; c++) h = (h * 31 + item.id.charCodeAt(c)) >>> 0;
-        item.n = n;
-        item.weight = 400 + (h % 401);          // regular (400) to extra-bold (800)
-        item.width = 90 + ((h >>> 7) % 21);     // 90% to 110%
-        item.size = 0.55 + ((h >>> 13) % 101) / 100 * 1.1;   // some phrases small (0.55x), some large (1.65x)
-        byId[item.id] = item;
+    function readItem(name) {
+      var url = dir + "/" + name;
+      return load(url).then(function (src) {
+        var fm = frontMatter(src), id = name.replace(/\.md$/i, "");
+        var item = { id: id, url: url, body: fm.body, text: fm.meta.title || id, alt: fm.meta.alt || fm.meta.title || id, type: "word" };
+        if (!fm.meta.image) return item;
+        item.type = "image";
+        item.src = new URL(fm.meta.image, new URL(url, document.baseURI)).href;
+        return new Promise(function (done) {
+          var im = new Image();
+          im.onload = im.onerror = function () { item.nw = im.naturalWidth || 4; item.nh = im.naturalHeight || 3; done(item); };
+          im.src = item.src;
+        });
+      }).catch(function () { return null; });   // a file that cannot be read is skipped
+    }
+    // the words' shapes depend on their fonts: ask for just the files this text needs
+    function fontsFor(list) {
+      if (!document.fonts || !document.fonts.load) return Promise.resolve();
+      var family = getComputedStyle(document.documentElement).getPropertyValue("--font-anek");
+      var ribbon = root.querySelector(".chitur-intro");
+      var text = list.map(function (i) { return i.type === "word" ? i.text : ""; }).join("") + (ribbon ? ribbon.textContent : "");
+      return document.fonts.load("650 100px " + family, text).catch(function () {});
+    }
+    function draw(names) {
+      var turn = ++latest;
+      return Promise.all(names.map(readItem)).then(function (list) {
+        list = list.filter(Boolean);
+        list.forEach(function (item, n) {
+          var h = 0;
+          for (var c = 0; c < item.id.length; c++) h = (h * 31 + item.id.charCodeAt(c)) >>> 0;
+          item.n = n;
+          item.weight = 400 + (h % 401);          // regular (400) to extra-bold (800)
+          item.width = 90 + ((h >>> 7) % 21);     // 90% to 110% (Latin only: the other scripts have one width)
+          item.size = 0.55 + ((h >>> 13) % 101) / 100 * 1.1;   // some phrases small (0.55x), some large (1.65x)
+          byId[item.id] = item;
+        });
+        var fonts = fontsFor(list).then(function () { fontsIn = true; });
+        // wait a moment for the fonts so the page is laid out once; if they are slow, lay it out again when they land
+        return Promise.race([fonts, new Promise(function (done) { setTimeout(done, 1500); })]).then(function () {
+          if (turn !== latest) return;
+          items = list;
+          if (!items.length) { rowsBox.textContent = "Nothing here yet."; return; }
+          var late = !fontsIn;
+          build();
+          if (late) fonts.then(function () { if (turn === latest) build(); });
+        });
       });
-      if (!items.length) { rowsBox.textContent = "Nothing here yet."; return; }
-      // build once every image is known, so the rows have their real widths
-      return Promise.all(items.filter(function (i) { return i.type === "image"; }).map(function (i) {
-        return new Promise(function (done) { var im = new Image(); im.onload = im.onerror = done; im.src = i.src; });
-      })).then(build);
+    }
+    listFile().then(function (names) {
+      names.sort();
+      return draw(names).then(folder).then(function (found) {
+        if (found && found.join() !== names.join()) return draw(found);
+      });
     }).catch(function (err) { fail(rowsBox, err); });
 
     var resizing = 0;
@@ -1095,15 +1146,9 @@
         if (items.length && (window.innerWidth !== width || Math.abs(window.innerHeight - height) > 40)) build();
       }, 250);
     });
-    // The words change size as each font arrives, and the fonts arrive in a different order from one visit to the next.
-    // Pack again once they have settled, so the result depends only on the fonts and never on that timing.
-    var settling = 0;
-    function settle() { clearTimeout(settling); settling = setTimeout(function () { if (items.length) build(); }, 200); }
-    if (document.fonts) {
-      document.fonts.ready.then(settle);
-      document.fonts.addEventListener("loadingdone", settle);
-    }
-  }  // links that leave the site, and links inside written content, open in a new tab.
+  }
+
+  // links that leave the site, and links inside written content, open in a new tab.
   // Decided at click time, so it also covers text loaded from .md files.
   document.addEventListener("click", function (e) {
     var a = e.target.closest("a[href]");
@@ -1119,12 +1164,12 @@
   document.querySelectorAll("[data-landing]").forEach(landing);
   document.querySelectorAll("[data-chitur]").forEach(chitur);
   document.querySelectorAll("[data-tabs]").forEach(tabs);
-  document.querySelectorAll("[data-about]").forEach(about);
-  document.querySelectorAll("[data-include]").forEach(include);
-  document.querySelectorAll("[data-courses]").forEach(courses);
-  document.querySelectorAll("[data-bookmarks]").forEach(bookmarks);
-  document.querySelectorAll("[data-settings]").forEach(settings);
-  document.querySelectorAll("[data-projects]").forEach(projects);
+  document.querySelectorAll("[data-about]").forEach(function (n) { whenShown(n, about); });
+  document.querySelectorAll("[data-include]").forEach(function (n, i) { whenShown(n, function () { include(n, i); }); });
+  document.querySelectorAll("[data-courses]").forEach(function (n) { whenShown(n, courses); });
+  document.querySelectorAll("[data-bookmarks]").forEach(function (n) { whenShown(n, bookmarks); });
+  document.querySelectorAll("[data-settings]").forEach(function (n) { whenShown(n, settings); });
+  document.querySelectorAll("[data-projects]").forEach(function (n) { whenShown(n, projects); });
   document.querySelectorAll("[data-listing]").forEach(listing);
   document.querySelectorAll("[data-markdown]").forEach(markdownPage);
 })();

@@ -1,6 +1,6 @@
 ---
 title: Sample image from the Ad-ventura project
-image: ../../assets/img/ad-ventura/attention-analysis.png
+image: ../../assets/img/chitur/attention-analysis.webp
 ---
 A sample image from the Ad-ventura project. Replace the picture in `content/chitur-pitur.json`, and this text with your own.
 

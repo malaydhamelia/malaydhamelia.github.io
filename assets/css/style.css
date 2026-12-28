@@ -10,8 +10,6 @@
    12. Chitur-pitur
    ========================================================================== */
 
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400;1,700&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..800;1,8..60,300..800&display=swap");
 @font-face { font-family: "Pagella"; font-weight: 400; font-style: normal; font-display: swap; src: url("../fonts/texgyrepagella-regular.otf") format("opentype"); }
 @font-face { font-family: "Pagella"; font-weight: 400; font-style: italic; font-display: swap; src: url("../fonts/texgyrepagella-italic.otf") format("opentype"); }
 @font-face { font-family: "Pagella"; font-weight: 700; font-style: normal; font-display: swap; src: url("../fonts/texgyrepagella-bold.otf") format("opentype"); }
@@ -203,12 +201,14 @@ a.cell:hover * { color: inherit; }
 .landing-preview { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .landing-preview.is-open { border-left: var(--rule) solid var(--line); }
 .preview-bar { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); border-bottom: var(--rule) solid var(--line); font-family: var(--font); font-size: var(--text-s); }
-.preview-bar[hidden], .preview-note[hidden], .preview-frame[hidden] { display: none; }
+.preview-bar[hidden], .preview-note[hidden], .preview-stack[hidden] { display: none; }
 .preview-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-dim); }
 .preview-close { padding: 0 var(--space-1); border: 0; background: none; color: var(--fg); font: inherit; font-size: var(--text-m); cursor: pointer; }
 .preview-close:hover { background: var(--fg); color: var(--bg); }
 .preview-note { margin: 0; padding: var(--space-1) var(--space-2); border-bottom: var(--rule) solid var(--line); color: var(--fg-dim); font-family: var(--font); font-size: var(--text-xs); }
-.preview-frame { flex: 1; min-height: 0; width: 100%; border: 0; background: var(--bg); }
+.preview-stack { flex: 1; min-height: 0; position: relative; }
+.preview-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--bg); }
+.preview-frame:not(.is-current) { visibility: hidden; }
 @media (max-width: 700px), (orientation: portrait) {
   .landing { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 56fr) minmax(0, 44fr); }
   .landing-preview.is-open { border-left: 0; border-top: var(--rule) solid var(--line); }
@@ -532,7 +532,7 @@ button.day:hover { box-shadow: inset 0 0 0 2px var(--fg); }
 .chitur-item { position: absolute; left: 0; top: 0; margin: 0; padding: 0; border: 0; background: none; color: var(--fg); font: inherit; cursor: pointer; transform: rotate(var(--rot, 0deg)); transition: transform 0.15s ease; }
 .chitur-item img { display: block; height: 100%; width: auto; max-width: none; filter: grayscale(1); }
 .chitur-image { box-sizing: content-box; border: calc(0.32rem - 0.4pt) solid #fff; box-shadow: 0 0.2rem 0.8rem rgba(0, 0, 0, 0.45); }
-.chitur-word { font-family: var(--font-anek); font-weight: 650; color: var(--tone, var(--fg)); line-height: 1.3; padding: 0 0.1em; white-space: nowrap; -webkit-text-stroke: var(--stroke, calc(0.16em - 0.4pt)) #fff; paint-order: stroke fill; text-shadow: 0 0.04em 0.12em rgba(0, 0, 0, 0.35); }
+.chitur-word { font-family: var(--font-anek); font-weight: 650; color: var(--tone, var(--fg)); line-height: 1.3; padding: 0 0.1em; white-space: nowrap; -webkit-text-stroke: var(--stroke, calc(0.16em - 0.4pt)) #fff; paint-order: stroke fill; }
 /* a ribbon of text fixed across the top of the screen, laid over the collage */
 .chitur-intro { position: fixed; top: 0; left: 0; right: 0; z-index: 2000; margin: 0; padding: var(--space-1) var(--space-2) var(--space-1) 4.5rem; background: var(--bg); color: var(--fg); border-bottom: var(--rule) solid var(--fg); font-family: var(--font-anek); font-size: calc(var(--text-s) + 1pt); line-height: 1.5; }
 .chitur-item:focus-visible { outline: var(--rule) solid var(--accent); outline-offset: 4px; }
@@ -542,7 +542,7 @@ button.day:hover { box-shadow: inset 0 0 0 2px var(--fg); }
 .chitur-home:hover { background: var(--fg); color: var(--bg); }
 .framed .chitur-home { display: none; }
 
-.chitur-dialog { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: var(--space-2); background: rgba(0, 0, 0, 0.74); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; transition: opacity 0.3s ease; }
+.chitur-dialog { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: var(--space-2); background: rgba(0, 0, 0, 0.86); opacity: 0; transition: opacity 0.3s ease; }
 .chitur-dialog[hidden] { display: none; }
 .chitur-dialog.is-open { opacity: 1; }
 .chitur-card { position: relative; width: min(42rem, 100%); max-height: 88vh; max-height: 88dvh; overflow-y: auto; padding: var(--space-3); background: var(--bg); border: var(--rule) solid var(--line); transform: translateY(1rem); transition: transform 0.3s ease; }

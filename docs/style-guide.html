@@ -197,7 +197,7 @@ and the usual Markdown.</code></pre>
 title: A street in Pune
 image: ../../assets/img/street.jpg
 ---</code></pre>
-<p>You only add the file. On the live site the page asks GitHub for the list of files in the folder, so a pushed file appears at once. When that is not possible (previewing on your own computer, or GitHub not answering) it reads <code>content/chitur-pitur.json</code> instead, a plain list of file names; run <code>powershell -File update-chitur.ps1</code> to rewrite that list from the folder before previewing locally. The words in <code>landing-words.json</code> are only for the landing page; to have one also appear here, give it a file of its own. The layout is in <code>assets/css/style.css</code> (section 12) and the code in <code>assets/js/site.js</code>.</p>
+<p>You only add the file. The page first reads <code>content/chitur-pitur.json</code>, a plain list of file names. On the live site it then asks GitHub what is in the folder and, if that differs, lays the words out again, so a pushed file still appears. Run <code>powershell -File update-chitur.ps1</code> to rewrite the list: this saves that second pass, and is needed before previewing on your own computer. The words in <code>landing-words.json</code> are only for the landing page; to have one also appear here, give it a file of its own. The layout is in <code>assets/css/style.css</code> (section 12) and the code in <code>assets/js/site.js</code>.</p>
 <h3>Readings</h3>
 <figure><img src="img/listing.png" alt="Readings with filter tags"><figcaption>Everything shows by default. One tag filters at a time; click it again to clear. Direct address: readings.html#game.</figcaption></figure>
 <pre><code>&lt;nav class="tabs tabs--filter" data-filter&gt;
