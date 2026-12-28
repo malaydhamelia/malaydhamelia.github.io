@@ -19,7 +19,7 @@
 ## Lighter site: next steps
 
 - [ ] **Fonts on Chitur Pitur.** After the words load, ask Google Fonts for only those letters (`&text=`), instead of the whole Devanagari and Gujarati files.
-- [ ] **One file for the words.** A GitHub Action that bundles `content/chitur-pitur/*.md` into one JSON on each push: 26 requests become 1, and the GitHub API check can go.
+- [x] **One file for the words.** A GitHub Action writes `content/chitur-pitur.json` with each word and its place; a word's text is fetched when it is opened.
 - [ ] **Animated GIFs.** Convert the large ones in `depository_/`, `repository_/`, `inlacs/` and `temp_inlacs/` (up to 18 MB each) to MP4 or WebM.
 - [ ] **Duplicate folders.** `repository_/`, `depository_/` and `temp_inlacs/` repeat many files. Check which the project pages link to before removing any.
 - [ ] **Pagella fonts.** Convert the four OTF files (about 220 KB each) to WOFF2. Only matters for the Palatino setting.

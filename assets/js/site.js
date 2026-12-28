@@ -919,7 +919,10 @@
     }
   }
   /* ---------- chitur-pitur ---------- */
-  // Words and images packed over the whole screen, overlapping like graffiti. A click opens the Markdown written for that item.
+  // Words and images packed over the whole screen. Where each one sits is worked out once, by
+  // scripts/build-chitur.mjs, and read from content/chitur-pitur.json, so the page only has to put them there:
+  // no measuring, and the same arrangement for everyone with the same screen shape.
+  // A click opens the Markdown written for that item.
   function chitur(root) {
     var rowsBox = root.querySelector(".chitur-rows");
     var dialog = document.querySelector(".chitur-dialog");
@@ -928,156 +931,65 @@
     var details = dialog.querySelector(".chitur-details");
     var closeButton = dialog.querySelector(".chitur-close");
     var dir = root.getAttribute("data-details");   // folder of the Markdown files
-    var items = [], byId = {}, width = 0, height = 0, shown = null, trigger = null, closing = 0;
+    var items = [], layouts = [], drawn = null, shown = null, trigger = null, closing = 0;
 
-    // every phrase has its own grey, and its own weight (semi-bold to bold) and width, a little apart from its
-    // neighbours; fixed per item, so each copy of it in the rows looks the same
     var TONES = ["--gray-1", "--gray-2", "--gray-3", "--gray-4", "--gray-5", "--gray-6"];   // greys only; neighbours in the list differ most
     var LIGHT = { "--gray-2": true, "--gray-4": true, "--gray-6": true };   // lighter than mid grey: no outline; only the dark greys, near the black ground, keep the white stroke
     function look(node, item) {
-      var tone = TONES[item.n % TONES.length];
+      var tone = TONES[item.tone];
       node.style.setProperty("--tone", "var(" + tone + ")");
       if (LIGHT[tone]) node.style.setProperty("--stroke", "0");   // white stroke only on a grey near the black ground
       node.style.fontWeight = item.weight;
       node.style.fontStretch = item.width + "%";
     }
 
-    function itemNode(item, hidden) {
-      var b = el("button", "chitur-item chitur-" + item.type);
+    function itemNode(item, n) {
+      var b = el("button", "chitur-item chitur-" + (item.src ? "image" : "word"));
       b.type = "button";
-      b.dataset.id = item.id;
-      if (item.type === "image") {
+      b.dataset.n = n;
+      if (item.src) {
         var img = el("img");
         img.src = item.src;
         img.width = item.nw; img.height = item.nh;   // its shape is known before it is drawn
         img.alt = "";
         img.draggable = false;
         b.appendChild(img);
-        b.setAttribute("aria-label", item.alt || item.id);
+        b.setAttribute("aria-label", item.alt);
       } else {
         b.textContent = item.text;
         look(b, item);
       }
-      if (hidden) { b.tabIndex = -1; b.setAttribute("aria-hidden", "true"); }
       return b;
     }
 
-    // The arrangement is searched for once, and remembered in this browser (the seed of the winning try, per
-    // screen shape). It is searched for again only when a page is added or removed, so a visit costs one cut, not thousands.
-    var STORE = "chitur-layout";
-    function listHash() {
-      var h = 0, s = items.map(function (i) { return i.id; }).join("|");
-      for (var c = 0; c < s.length; c++) h = (h * 31 + s.charCodeAt(c)) >>> 0;
-      return String(h);
-    }
-    function remembered(shape) {
-      try { var o = JSON.parse(localStorage.getItem(STORE)); return o && o.list === listHash() && typeof o[shape] === "number" ? o[shape] : null; }
-      catch (e) { return null; }
-    }
-    function remember(shape, ts) {
-      try {
-        var o = JSON.parse(localStorage.getItem(STORE));
-        if (!o || o.list !== listHash()) o = { list: listHash() };
-        o[shape] = ts;
-        localStorage.setItem(STORE, JSON.stringify(o));
-      } catch (e) { /* private mode: it is searched again next time */ }
-    }
-
-    // A small repeatable random generator.
-    function prng(seed) {
-      return function () {
-        seed = (seed + 0x6D2B79F5) | 0;
-        var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-      };
-    }
-
-    // Tile the screen below the ribbon with the items, each exactly once and none over another. That area is cut into one
-    // rectangle per item (the bigger an item's size factor, the bigger its rectangle), the cut being chosen,
-    // out of a few thousand random tries, so that each item fits its rectangle as fully as it can. A word is
-    // then set as large as its rectangle allows, a picture as large as fits.
-    function build() {
-      var vw = window.innerWidth, vh = window.innerHeight;
-      if (!vw || !vh) return;   // a preview that is not on screen
-      width = vw; height = vh;
-      rowsBox.replaceChildren();
-      var BORDER = 5;   // the white border of a picture, in pixels (0.32rem - 0.4pt)
-      // natural shape of each item. All words go in at 100px first and are then measured together, so the
-      // browser lays the page out once, not once per word.
-      var nodes = items.map(function (item) {
-        var node = itemNode(item, false);
-        if (item.type !== "image") node.style.fontSize = "100px";
-        rowsBox.appendChild(node);
-        return node;
-      });
-      var shape = items.map(function (item, i) {
-        if (item.type === "image") return { item: item, node: nodes[i], aspect: item.nw / item.nh };
-        return { item: item, node: nodes[i], w: nodes[i].offsetWidth, h: nodes[i].offsetHeight * 0.7 };   // letters fill ~70% of the line's height
-      });
-
-      // how well does this item fill a rectangle W by H? (the area it covers)
-      function covered(s, W, H) {
-        if (s.item.type === "image") {
-          var ih = Math.max(1, Math.min(H - 2 * BORDER, (W - 2 * BORDER) / s.aspect));
-          return ih * ih * s.aspect;
-        }
-        var k = Math.min(W / s.w, H / s.h);
-        return k * k * s.w * s.h;
-      }
-      function cut(list, x, y, W, H, rnd, out) {
-        if (list.length === 1) { out.push({ s: list[0], x: x, y: y, W: W, H: H }); return; }
-        var sum = list.reduce(function (n, s) { return n + s.item.size * s.item.size; }, 0), run = 0, at = 1;
-        var target = sum * (0.25 + rnd() * 0.5);
-        for (var i = 0; i < list.length - 1; i++) { run += list[i].item.size * list[i].item.size; at = i + 1; if (run >= target) break; }
-        var first = list.slice(0, at), rest = list.slice(at);
-        var share = first.reduce(function (n, s) { return n + s.item.size * s.item.size; }, 0) / sum;
-        var across = W / H * (0.7 + rnd() * 0.6) > 1;           // cut the longer side, usually
-        if (across) { cut(first, x, y, W * share, H, rnd, out); cut(rest, x + W * share, y, W * (1 - share), H, rnd, out); }
-        else { cut(first, x, y, W, H * share, rnd, out); cut(rest, x, y + H * share, W, H * (1 - share), rnd, out); }
-      }
-      var ribbon = root.querySelector(".chitur-intro");
-      var top = ribbon ? Math.ceil(ribbon.getBoundingClientRect().bottom) : 0;   // the items start below the ribbon
-      // one try: shuffle the items and cut the area, all from one seed
-      function attempt(ts) {
-        var rnd = prng(ts), list = shape.slice(), out = [];
-        for (var q = list.length - 1; q > 0; q--) { var z = Math.floor(rnd() * (q + 1)), tmp = list[q]; list[q] = list[z]; list[z] = tmp; }
-        cut(list, 0, top, vw, vh - top, rnd, out);
-        return out;
-      }
-      var orient = vw >= vh ? "l" : "p", best = null, ts = remembered(orient);
-      if (ts !== null) best = attempt(ts);
-      else {
-        var bestScore = -1, start = Math.floor(Math.random() * 4294967296);
-        for (var tries = 0; tries < 600; tries++) {
-          var out = attempt((start + tries * 2654435761) >>> 0);
-          var score = out.reduce(function (n, c) { return n + Math.sqrt(covered(c.s, c.W, c.H)); }, 0);   // square root, so no item is left tiny for the others' sake
-          if (score > bestScore) { bestScore = score; best = out; ts = (start + tries * 2654435761) >>> 0; }
-        }
-        if (fontsIn) remember(orient, ts);   // not before the fonts are in: the words' shapes would still change
-      }
-
-      // set every size, then read them all, then place: again one layout, not one per item
-      best.forEach(function (c) {
-        rowsBox.appendChild(c.s.node);
-        if (c.s.item.type === "image") c.s.node.style.height = Math.max(1, Math.min(c.H - 2 * BORDER, (c.W - 2 * BORDER) / c.s.aspect)) + "px";
-        else c.s.node.style.fontSize = 100 * Math.min(c.W / c.s.w, c.H / c.s.h) * 0.96 + "px";
-      });
-      var sizes = best.map(function (c) { return [c.s.node.offsetWidth, c.s.node.offsetHeight]; });
-      best.forEach(function (c, i) {
-        c.s.node.style.left = c.x + (c.W - sizes[i][0]) / 2 + "px";
-        c.s.node.style.top = c.y + (c.H - sizes[i][1]) / 2 + "px";
+    // Use the stored arrangement whose shape is closest to this screen's. Sizes are given in units of the
+    // area itself, so they follow the window without any further work.
+    function place() {
+      var w = rowsBox.clientWidth, h = rowsBox.clientHeight;
+      if (!w || !h) return;   // a preview that is not on screen
+      function off(l) { return Math.abs(Math.log(w / h / l.aspect)); }
+      var best = layouts.reduce(function (a, b) { return off(b) < off(a) ? b : a; });
+      if (best === drawn) return;
+      drawn = best;
+      best.boxes.forEach(function (box, n) {
+        var item = items[n], node = rowsBox.children[n];
+        var wide = box[2] * 100, high = box[3] * 100;
+        node.style.left = box[0] * 100 + wide / 2 + "%";
+        node.style.top = box[1] * 100 + high / 2 + "%";
+        if (item.src) node.firstChild.style.height = "min(calc(" + high + "cqh - 10px), calc((" + wide + "cqw - 10px) * " + item.nh / item.nw + "))";
+        else node.style.fontSize = "min(" + 0.96 * wide / item.em[0] + "cqw, " + 0.96 * high / item.em[1] + "cqh)";
       });
     }
+
     function open(item, from) {
       clearTimeout(closing);
       shown = item;
       trigger = from;
       subject.replaceChildren();
-      if (item.type === "image") {
+      if (item.src) {
         var img = el("img");
         img.src = item.src;
-        img.alt = item.alt || "";
+        img.alt = item.alt;
         subject.appendChild(img);
       } else {
         var big = el("p", "chitur-big", item.text);
@@ -1085,7 +997,7 @@
         subject.appendChild(big);
       }
       details.textContent = "";
-      dialog.setAttribute("aria-label", item.type === "image" ? (item.alt || item.id) : item.text);
+      dialog.setAttribute("aria-label", item.src ? item.alt : item.text);
       dialog.hidden = false;
       root.inert = true;
       document.documentElement.classList.add("chitur-open");
@@ -1094,14 +1006,15 @@
       card.scrollTop = 0;
       closeButton.focus();
 
-      if (item.body.trim()) {
-        details.innerHTML = render(item.body, "c-");
-        noteLinks(details);
+      // the text is fetched only when its word is opened
+      load(item.url).then(function (src) {
+        if (shown !== item) return;
+        var body = frontMatter(src).body;
+        if (!body.trim()) { details.textContent = "Nothing has been written about this one yet."; return; }
+        details.innerHTML = render(body, "c-");
         enhance(details);
         fixImages(details, item.url);
-      } else {
-        details.textContent = "Nothing has been written about this one yet.";
-      }
+      }).catch(function (err) { if (shown === item) fail(details, err); });
     }
 
     function close() {
@@ -1116,91 +1029,32 @@
 
     rowsBox.addEventListener("click", function (e) {
       var b = e.target.closest(".chitur-item");
-      if (b && byId[b.dataset.id]) open(byId[b.dataset.id], b);
+      if (b) open(items[b.dataset.n], b);
     });
     closeButton.addEventListener("click", close);
     dialog.addEventListener("click", function (e) { if (e.target === dialog) close(); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+    noteLinks(details);
 
-    // Each Markdown file in the folder is one item: its "title" is the word shown (or, with an "image" line, the
-    // picture), and its text is the details. The list file is read first, so nothing on screen waits for GitHub.
-    // On the live site the folder is then listed through the GitHub API too, and if it holds other files the page
-    // is laid out again: adding a file is still enough.
-    var fontsIn = false, latest = 0;
-    function listFile() { return load(root.getAttribute("data-chitur")).then(JSON.parse); }
-    function folder() {
-      if (!/\.github\.io$/.test(location.hostname)) return Promise.resolve(null);
-      var api = "https://api.github.com/repos/" + location.hostname.split(".")[0] + "/" + location.hostname + "/contents/" + dir;
-      return fetch(api, { headers: { Accept: "application/vnd.github+json" } }).then(function (res) {
-        if (!res.ok) throw new Error(res.status);
-        return res.json();
-      }).then(function (files) {
-        var names = files.filter(function (f) { return f.type === "file" && /\.md$/i.test(f.name); }).map(function (f) { return f.name; });
-        return names.length ? names.sort() : null;
-      }).catch(function () { return null; });
-    }
-    function readItem(name) {
-      var url = dir + "/" + name;
-      return load(url).then(function (src) {
-        var fm = frontMatter(src), id = name.replace(/\.md$/i, "");
-        var item = { id: id, url: url, body: fm.body, text: fm.meta.title || id, alt: fm.meta.alt || fm.meta.title || id, type: "word" };
-        if (!fm.meta.image) return item;
-        item.type = "image";
-        item.src = new URL(fm.meta.image, new URL(url, document.baseURI)).href;
-        return new Promise(function (done) {
-          var im = new Image();
-          im.onload = im.onerror = function () { item.nw = im.naturalWidth || 4; item.nh = im.naturalHeight || 3; done(item); };
-          im.src = item.src;
-        });
-      }).catch(function () { return null; });   // a file that cannot be read is skipped
-    }
-    // the words' shapes depend on their fonts: ask for just the files this text needs
-    function fontsFor(list) {
-      if (!document.fonts || !document.fonts.load) return Promise.resolve();
+    load(root.getAttribute("data-chitur")).then(function (text) {
+      var data = JSON.parse(text);
+      items = data.items;
+      layouts = data.layouts;
+      if (!items.length) { rowsBox.textContent = "Nothing here yet."; return; }
+      items.forEach(function (item) { item.url = dir + "/" + item.file; });
+      rowsBox.replaceChildren.apply(rowsBox, items.map(itemNode));
+      place();
+      if (window.ResizeObserver) new ResizeObserver(place).observe(rowsBox);
+      else window.addEventListener("resize", place);
+
+      // shown once their fonts are in (1.5 s at most), so the words do not change shape in front of the reader
+      rowsBox.style.visibility = "hidden";
+      var words = items.map(function (i) { return i.src ? "" : i.text; }).join("");
       var family = getComputedStyle(document.documentElement).getPropertyValue("--font-anek");
-      var ribbon = root.querySelector(".chitur-intro");
-      var text = list.map(function (i) { return i.type === "word" ? i.text : ""; }).join("") + (ribbon ? ribbon.textContent : "");
-      return document.fonts.load("650 100px " + family, text).catch(function () {});
-    }
-    function draw(names) {
-      var turn = ++latest;
-      return Promise.all(names.map(readItem)).then(function (list) {
-        list = list.filter(Boolean);
-        list.forEach(function (item, n) {
-          var h = 0;
-          for (var c = 0; c < item.id.length; c++) h = (h * 31 + item.id.charCodeAt(c)) >>> 0;
-          item.n = n;
-          item.weight = 400 + (h % 401);          // regular (400) to extra-bold (800)
-          item.width = 90 + ((h >>> 7) % 21);     // 90% to 110% (Latin only: the other scripts have one width)
-          item.size = 0.55 + ((h >>> 13) % 101) / 100 * 1.1;   // some phrases small (0.55x), some large (1.65x)
-          byId[item.id] = item;
-        });
-        var fonts = fontsFor(list).then(function () { fontsIn = true; });
-        // wait a moment for the fonts so the page is laid out once; if they are slow, lay it out again when they land
-        return Promise.race([fonts, new Promise(function (done) { setTimeout(done, 1500); })]).then(function () {
-          if (turn !== latest) return;
-          items = list;
-          if (!items.length) { rowsBox.textContent = "Nothing here yet."; return; }
-          var late = !fontsIn;
-          build();
-          if (late) fonts.then(function () { if (turn === latest) build(); });
-        });
-      });
-    }
-    listFile().then(function (names) {
-      names.sort();
-      return draw(names).then(folder).then(function (found) {
-        if (found && found.join() !== names.join()) return draw(found);
-      });
+      var fonts = document.fonts && document.fonts.load ?
+        document.fonts.load("650 100px " + family, words).catch(function () {}) : Promise.resolve();
+      Promise.race([fonts, new Promise(function (done) { setTimeout(done, 1500); })]).then(function () { rowsBox.style.visibility = ""; });
     }).catch(function (err) { fail(rowsBox, err); });
-
-    var resizing = 0;
-    window.addEventListener("resize", function () {
-      clearTimeout(resizing);
-      resizing = setTimeout(function () {
-        if (items.length && (window.innerWidth !== width || Math.abs(window.innerHeight - height) > 40)) build();
-      }, 250);
-    });
   }
 
   // links to this site open in the same tab; links that leave it open in a new one.

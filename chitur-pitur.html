@@ -5,12 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>chitur-pitur</title>
   <link rel="preload" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/anek-latin@6.0.1/files/anek-latin-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/anek-devanagari@6.0.0/files/anek-devanagari-devanagari-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/anek-gujarati@6.0.0/files/anek-gujarati-gujarati-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="content/chitur-pitur.json" as="fetch" crossorigin>
   <link rel="stylesheet" href="assets/css/style.css">
   <script src="assets/js/prefs.js"></script>
 </head>
 <body>
   <!-- Each item is a Markdown file in content/chitur-pitur/. Its title is the word that scrolls by, and its text
-       is what shows when it is clicked. content/chitur-pitur.json lists the files; run update-chitur.ps1 to refresh it. -->
+       is what shows when it is clicked. content/chitur-pitur.json says where each one sits; scripts/build-chitur.mjs
+       writes it, run by a GitHub Action when a file there is added or changed. -->
   <main class="chitur" data-chitur="content/chitur-pitur.json" data-details="content/chitur-pitur">
     <h1 class="visually-hidden">chitur-pitur</h1>
     <p class="chitur-intro">A bunch of interesting symbols, letters, words, phrases, and images. Echo-reduplications like दिल·विल, प्यार·व्यार are fascinating. 

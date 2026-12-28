@@ -1,7 +1,7 @@
-# Rewrites content/chitur-pitur.json from the Markdown files in content/chitur-pitur/.
-# Run it after adding or removing a file there:   powershell -File update-chitur.ps1
+# Rebuilds content/chitur-pitur.json (where each word sits) from the files in content/chitur-pitur/.
+# A GitHub Action does this on every push, so run it only to preview on your own computer.
+# Needs Node.js and Google Chrome:   powershell -File update-chitur.ps1
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
-$names = Get-ChildItem (Join-Path $root 'content\chitur-pitur') -Filter *.md | Sort-Object Name | ForEach-Object { $_.Name }
-$json = "[`n" + (($names | ForEach-Object { '  "' + $_ + '"' }) -join ",`n") + "`n]`n"
-[IO.File]::WriteAllText((Join-Path $root 'content\chitur-pitur.json'), $json, (New-Object Text.UTF8Encoding($false)))
-"Listed $($names.Count) files."
+Set-Location $root
+if (-not (Test-Path 'node_modules\playwright-core')) { npm install --no-save --no-package-lock playwright-core@1 }
+node scripts/build-chitur.mjs
