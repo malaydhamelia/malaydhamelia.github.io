@@ -24,7 +24,7 @@
   {"file":"nang.md","text":"નંગ","tone":2,"weight":527,"width":92,"em":[1.43,0.91]},
   {"file":"phaata-phaati.md","text":"फाटा·फाटी","tone":3,"weight":669,"width":104,"em":[4.34,0.91]},
   {"file":"phalana-dhimkana.md","text":"फलाना·ढिमकाना","tone":4,"weight":711,"width":97,"em":[6.81,0.91]},
-  {"file":"section-sign.md","text":"§·¶·⁋","tone":5,"weight":407,"width":100,"em":[2.01,0.91]},
+  {"file":"section-sign.md","text":"§·¶·⁋","tone":5,"weight":407,"width":100,"em":[2.05,0.91]},
   {"file":"sidha-sidhi.md","text":"सीधा·सीधी","tone":0,"weight":715,"width":109,"em":[4.45,0.91]},
   {"file":"tuta-tuti.md","text":"टुटा·टुटी","tone":1,"weight":473,"width":106,"em":[3.01,0.91]}
 ],
