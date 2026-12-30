@@ -47,7 +47,7 @@ Open the Actions tab, choose "Update calendar counts", and click Run workflow. W
 
 - `periods`: weeks that are busier than your calendar shows, such as a course run by others or exams.
 - `fixed`: hours always offered on a weekday between two dates, even near a deadline.
-- `deadlines`: dates of submissions. The 7 days before each one get busier and have fewer meeting hours.
+- `deadlines`: dates of submissions. The 3 weeks before each one are shaded busier week by week (`weeksBefore`), and the last 7 days also have fewer meeting hours (`runUp`).
 - `holidays`: weekdays with no free hours.
 - `day` and `classDay`: how a day is divided into own work, buffer and meetings.
 

@@ -171,7 +171,14 @@ const deadlineHours = (day, cfg) => cfg.deadlines.reduce((n, due) => {
   const left = daysBetween(day, due);
   return left >= 0 && left < cfg.runUp ? n + cfg.runUp - left : n;
 }, 0);
-export const plannedHours = (day, cfg) => periodsOn(day, cfg).reduce((n, p) => n + p.hours, 0) + deadlineHours(day, cfg);
+// The shade starts weeks earlier than the free hours shrink: `weeksBefore` has the hours for each week, earliest first.
+const deadlineShade = (day, cfg) => cfg.deadlines.reduce((n, due) => {
+  const left = daysBetween(day, due);
+  if (left < 0) return n;
+  const week = cfg.weeksBefore[cfg.weeksBefore.length - 1 - Math.floor(left / 7)] || 0;
+  return n + Math.max(week, left < cfg.runUp ? cfg.runUp - left : 0);
+}, 0);
+export const plannedHours = (day, cfg) => periodsOn(day, cfg).reduce((n, p) => n + p.hours, 0) + deadlineShade(day, cfg);
 
 // The hours of one day that are free for a meeting, in half hours. `events` are that day's timed events.
 export function freeOn(day, events, cfg) {
