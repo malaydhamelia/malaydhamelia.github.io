@@ -205,7 +205,7 @@ export function freeOn(day, events, cfg) {
 
   // Work for a deadline first fills the own-work hours; what is left over comes out of the meeting hours.
   const extra = Math.max(0, deadlineHours(day, cfg) - rule.work) * 60;
-  const most = periods.length ? Math.min(...periods.map((p) => p.meetings)) : rule.meetings;
+  const most = Math.min(rule.meetings, ...periods.map((p) => p.meetings));
   const shortClasses = classDay ? 0 : total(classes);
   const left = most * 60 - extra - total(union(busy.meeting)) - shortClasses;
 
